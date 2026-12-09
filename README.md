@@ -17,7 +17,10 @@ A Vercel publica sozinha: cada mudança enviada para o GitHub (branch `main`) vi
 
 ## Onde mexer
 
-- **Cores, fontes e espaçamentos:** no `<style>` do começo do arquivo. As cores do tema vêm das variáveis `--accent`, `--surface`, `--line` etc.
+- **Cores, fontes e espaçamentos:** no `<style>` do começo do arquivo. As cores do tema vêm das variáveis `--accent`, `--surface`, `--line` etc. O menu lateral e o cartão principal do Painel usam `--brand` (a cor escolhida em Ajustes).
+- **Menu:** no computador (a partir de 1101px) as seções ficam no menu lateral, que pode ser recolhido; entre 1101 e 1279px ele já abre só com os ícones. No celular elas ficam na barra de baixo.
+- **Estoque e Vendas:** a tabela do Estoque mostra 20 itens por página (dá para trocar para 50 ou 100 no rodapé, e a escolha fica guardada no navegador). Buscar, ordenar ou trocar o filtro volta para a página 1. Em Vendas, cada venda abre um recibo com taxas, custo e lucro.
+- **Animações:** feitas com [GSAP](https://gsap.com), carregado do CDN no começo do arquivo. O bloco `movimento (GSAP)` do script decide o que anima (entrada de cada tela, números contando, barras crescendo, menu, janelas e avisos). Sem internet, ou com "reduzir movimento" ligado no aparelho, o Balcão funciona igual, só que sem animação.
 - **Ligação com o Supabase:** a linha `const NUVEM = {url:"…", chave:"…"};`.
   A chave que vai ali é a **Publishable key** (pública). Nunca coloque a *Secret key* nem a *service_role* neste arquivo.
 - **Banco de dados:** `supabase.sql` cria a tabela `lojas` e as regras que deixam cada pessoa ver só a própria loja. Pode rodar de novo sem perder dados.
