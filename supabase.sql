@@ -46,3 +46,39 @@ create policy "apagar a propria loja"  on public.lojas for delete to authenticat
 -- não liberam tabelas sozinhos; sem esta linha o Balcão não consegue ler
 -- nem salvar. Quem não está logado continua sem acesso nenhum.
 grant select, insert, update, delete on table public.lojas to authenticated;
+
+-- ---------------------------------------------------------------------
+-- Rede de segurança: histórico de cada loja.
+-- Antes de cada salvamento, guarda uma cópia da versão anterior: no máximo
+-- uma cópia por hora por loja, e só as últimas 48. Cada pessoa só enxerga o
+-- histórico da própria loja. Como voltar para uma cópia: veja o README.
+-- ---------------------------------------------------------------------
+create table if not exists public.lojas_historico (
+  id bigserial primary key,
+  loja_id uuid not null references public.lojas(id) on delete cascade,
+  versao bigint not null,
+  dados jsonb,
+  salvo_em timestamptz not null default now()
+);
+create index if not exists lojas_historico_loja_idx on public.lojas_historico (loja_id, id desc);
+alter table public.lojas_historico enable row level security;
+drop policy if exists "ver o proprio historico" on public.lojas_historico;
+create policy "ver o proprio historico" on public.lojas_historico for select to authenticated using (auth.uid() = loja_id);
+grant select on table public.lojas_historico to authenticated;
+create or replace function public.guardar_historico_loja() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if old.dados is distinct from new.dados and not exists (
+    select 1 from public.lojas_historico
+    where loja_id = old.id and salvo_em > now() - interval '1 hour'
+  ) then
+    insert into public.lojas_historico (loja_id, versao, dados) values (old.id, old.versao, old.dados);
+    delete from public.lojas_historico
+    where loja_id = old.id
+      and id not in (select id from public.lojas_historico where loja_id = old.id order by id desc limit 48);
+  end if;
+  return new;
+end $$;
+drop trigger if exists lojas_guardar_historico on public.lojas;
+create trigger lojas_guardar_historico before update on public.lojas
+  for each row execute function public.guardar_historico_loja();

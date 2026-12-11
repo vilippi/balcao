@@ -1,0 +1,192 @@
+// Regressões das telas, no modo nuvem com o Supabase falso (tools/harness.mjs):
+// lembrete de cópia, importar e desfazer planilha, ícone na tela do celular (manifesto e service worker)
+// e tela de carregamento (login, cor da loja, demora, reduzir movimento, sem GSAP).
+// Uso: node tools/pag-test.mjs
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import {iniciar, ok, fim, sleep, hoje, CONTA} from "./harness.mjs";
+
+const dia = n => { const d = new Date(Date.now() - n*864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const br = iso => iso.split("-").reverse().join("/");
+const PASTA = fs.mkdtempSync(path.join(os.tmpdir(), "balcao-planilhas-"));
+fs.writeFileSync(path.join(PASTA, "vendas.csv"), `Data;Produto;Canal;Quantidade;Valor;Custo\n${br(dia(3))};Camiseta azul;Instagram;1;80,00;30,00\n${br(dia(2))};Boné;Mercado Livre;2;100,00;40,00\n`);
+fs.writeFileSync(path.join(PASTA, "estoque.csv"), `Produto;Quantidade;Custo unitário;Preço de venda\nTênis X;3;100,00;200,00\nMochila;2;50,00;120,00\n`);
+
+const h = await iniciar();
+const d = await h.aparelho("celular", {largura:390, altura:844, celular:true, isolado:false});
+const nuvem = () => h.loja().dados;
+async function importar(nome, tipoEsperado){
+  await d.aba("ajustes"); await sleep(200);
+  await d.clicar('[data-act="importar-excel"]'); await sleep(200);
+  await d.arquivos("#onb-xl", [path.join(PASTA, nome)]);
+  ok(await d.esperar(`!!document.querySelector('[data-act="xl-importar"]')`), `planilha ${nome} lida`);
+  const tipo = await d.ev(`document.querySelector("select[data-xg-tipo]").value`);
+  ok(tipo === tipoEsperado, `${nome} reconhecida como ${tipo}`);
+  const dup = await d.ev(`document.body.innerText.includes("desfaça ela antes em Ajustes")`);
+  await d.clicar('[data-act="xl-importar"]');
+  await d.esperar(`!document.querySelector('[data-act="xl-importar"]')`);
+  await sleep(1800); // a nuvem salva ~1,2 s depois da última mudança
+  return dup;
+}
+async function desfazer(id){
+  const sel = `[data-act="desfazer-imp"][data-id="${id}"]`;
+  await d.clicar(sel); await sleep(150);
+  ok((await d.texto(sel)).includes("Toque de novo"), "o primeiro toque em Desfazer só pede confirmação");
+  const antes = JSON.stringify(nuvem());
+  await sleep(300);
+  ok(antes === JSON.stringify(nuvem()), "nada é apagado no primeiro toque");
+  await d.clicar(sel); await sleep(1800);
+}
+
+try {
+  const seed = {app:"balcao", versao:1, config:{loja:"Loja Teste"},
+    produtos:[{id:"p1", nome:"Caneca", sku:"", categoria:"", origem:"", custo:10, preco:30, estoque:5, qtdComprada:6, etapa:"anunciado", compra:dia(40), entrada:dia(40), anuncios:[], criadoEm:1}],
+    vendas:[
+      {id:"v1", data:dia(20), ts:Date.now() - 20*864e5, canal:"ml", canalNome:"Mercado Livre", itens:[{pid:"p1", nome:"Caneca", qtd:1, preco:30, custo:10}], subtotal:30, desconto:0, total:30, custo:10, taxas:5, outros:0, lucro:15},
+      {id:"vold", data:dia(65), ts:Date.now() - 65*864e5, canal:"direto", canalNome:"Direto", itens:[{pid:null, avulso:true, nome:"Item antigo", qtd:1, preco:50, custo:20}], subtotal:50, desconto:0, total:50, custo:20, taxas:0, outros:0, lucro:30, importado:"planilha"}],
+    movimentos:[], devolucoes:[],
+    despesas:[{id:"dold", nome:"Aluguel antigo", valor:100, data:dia(70), tipo:"outra", ts:1, importado:"planilha"}]};
+
+  // ---------- lembrete de cópia ----------
+  console.log("\nLembrete de cópia");
+  h.definirLoja(seed);
+  await d.limpar(); ok(await d.abrir(), "abriu a loja");
+  ok((await d.texto()).includes("Você ainda não baixou nenhuma cópia dos seus dados."), "o Painel mostra o lembrete (nunca baixou)");
+  await d.clicar('[data-act="copia-depois"]'); await sleep(200);
+  ok(!(await d.texto()).includes("ainda não baixou"), "Lembrar depois esconde o aviso");
+  const adiada = await d.ev(`localStorage.getItem("balcao.copia.adiada.${CONTA.id}")`);
+  ok(adiada > hoje(), "adiado até " + adiada);
+  await d.ev(`localStorage.removeItem("balcao.copia.adiada.${CONTA.id}"); true`);
+  await d.aba("vendas"); await d.aba("painel"); await sleep(200);
+  ok((await d.texto()).includes("ainda não baixou"), "o aviso volta quando o adiamento acaba");
+  await d.clicar('.banner [data-act="backup"]'); await sleep(1800);
+  ok(!(await d.texto()).includes("ainda não baixou"), "depois de baixar, o aviso some");
+  ok(nuvem().backupEm === hoje(), "a data da cópia foi salva na nuvem: " + nuvem().backupEm);
+  await d.recarregar();
+  ok(!(await d.texto()).includes("ainda não baixou") && !(await d.texto()).includes("Sua última cópia"), "depois de recarregar, continua sem aviso");
+  h.definirLoja({...nuvem(), backupEm:dia(9)});
+  await d.recarregar();
+  const m = await d.texto();
+  ok(m.includes("Sua última cópia dos dados foi há"), "cópia de 9 dias atrás gera aviso: " + (m.match(/Sua última cópia[^.]*\./) || [""])[0]);
+  await d.aba("ajustes"); await sleep(200);
+  ok((await d.texto()).includes("Última cópia baixada em"), "Ajustes mostra a data da última cópia");
+  ok((await d.texto("#aj-app")).includes("Ícone na tela do celular"), "Ajustes mostra a seção do ícone");
+
+  // ---------- importar e desfazer ----------
+  console.log("\nImportar e desfazer planilha");
+  ok((await d.texto("#aj-importar")).includes("Importações antigas"), "importações antigas aparecem na lista");
+  await importar("vendas.csv", "vendas");
+  let n = nuvem();
+  const lote1 = n.config.importacoes.at(-1);
+  ok(lote1 && lote1.arquivo === "vendas.csv", "registro da importação 1");
+  ok(n.vendas.filter(v => v.lote === lote1.id).length === 2, "2 vendas com o lote 1");
+  const insta = n.config.canais.find(c => c.nome === "Instagram");
+  ok(insta && lote1.canais.includes(insta.id), "canal Instagram criado e registrado no lote 1");
+  await importar("estoque.csv", "estoque");
+  n = nuvem();
+  const lote2 = n.config.importacoes.at(-1);
+  ok(n.produtos.filter(p => p.lote === lote2.id).length === 2, "2 itens com o lote 2");
+  ok(n.movimentos.filter(x => x.lote === lote2.id).length === 2, "2 movimentos de compra com o lote 2");
+  ok(await importar("vendas.csv", "vendas"), "o aviso de planilha repetida fala em desfazer");
+  n = nuvem();
+  const lote3 = n.config.importacoes.at(-1);
+  ok(n.vendas.filter(v => v.lote === lote3.id).length === 2 && lote3.canais.length === 0, "importação repetida: 2 vendas, nenhum canal novo");
+  ok(n.vendas.length === 6, "total de vendas: " + n.vendas.length);
+  // uma venda feita depois, com o Tênis X importado
+  const t = n.produtos.find(p => p.nome === "Tênis X");
+  n.vendas.push({id:"vt", data:dia(1), ts:Date.now(), canal:"shopee", canalNome:"Shopee", itens:[{pid:t.id, nome:t.nome, qtd:1, preco:200, custo:100}], subtotal:200, desconto:0, total:200, custo:100, taxas:28, outros:0, lucro:72});
+  h.definirLoja(n);
+  await d.recarregar(); await d.aba("ajustes"); await sleep(200);
+  let sec = await d.texto("#aj-importar");
+  ok(await d.ev(`document.querySelectorAll('[data-act="desfazer-imp"]').length`) === 4, "4 importações na lista");
+  ok(sec.includes("1 item fica no Estoque"), "item já vendido fica");
+  ok(!sec.includes("Sai também o canal"), "com a repetida ainda lá, o Instagram não sai");
+  await desfazer(lote3.id);
+  n = nuvem();
+  ok(!n.vendas.some(v => v.lote === lote3.id), "lote 3 apagado");
+  ok(n.vendas.filter(v => v.lote === lote1.id).length === 2, "lote 1 continua");
+  ok(n.config.canais.some(c => c.nome === "Instagram"), "Instagram continua (o lote 1 usa)");
+  ok(n.config.importacoes.find(r => r.id === lote3.id).desfeitaEm, "lote 3 marcado como desfeito");
+  ok((await d.texto("#aj-importar")).includes("Sai também o canal Instagram, criado por ela."), "agora o lote 1 avisa que o Instagram sai");
+  await desfazer(lote1.id);
+  n = nuvem();
+  ok(!n.vendas.some(v => v.lote === lote1.id) && !n.config.canais.some(c => c.nome === "Instagram"), "lote 1 e Instagram apagados");
+  await desfazer(lote2.id);
+  n = nuvem();
+  ok(n.produtos.some(p => p.nome === "Tênis X") && !n.produtos.some(p => p.nome === "Mochila"), "Mochila saiu, Tênis X (vendido) ficou");
+  ok(n.movimentos.filter(x => x.lote === lote2.id).length === 1, "o movimento da Mochila saiu, o do Tênis ficou");
+  ok(n.vendas.some(v => v.id === "vt") && n.vendas.some(v => v.id === "v1"), "vendas feitas no Balcão continuam");
+  await desfazer("antigas");
+  n = nuvem();
+  ok(!n.vendas.some(v => v.id === "vold") && !n.despesas.some(x => x.id === "dold"), "importações antigas apagadas");
+  ok(n.produtos.some(p => p.id === "p1"), "a Caneca (cadastrada no Balcão) continua");
+  ok(!(await d.texto("#aj-importar")).includes("Planilhas importadas"), "a lista some quando não sobra nada para desfazer");
+  await d.valor("#aj-loja", "Loja Nova");
+  await sleep(2500);
+  n = nuvem();
+  ok(n.config.loja === "Loja Nova" && n.config.importacoes.length === 4, "salvar Ajustes mantém o registro de importações (" + n.config.importacoes.length + ")");
+
+  // ---------- ícone na tela do celular ----------
+  console.log("\nÍcone na tela do celular");
+  const man = await d.cmd("Page.getAppManifest");
+  ok(man.errors && man.errors.length === 0, "manifesto sem erros " + JSON.stringify(man.errors));
+  await d.ev(`navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => true)`);
+  await sleep(500);
+  const inst = await d.cmd("Page.getInstallabilityErrors");
+  ok(inst.installabilityErrors && inst.installabilityErrors.length === 0, "instalável: " + JSON.stringify(inst.installabilityErrors));
+  await d.abrir();  // navegação normal: o recarregar forçado (sem cache) não passa pelo service worker
+  ok(await d.ev(`!!navigator.serviceWorker.controller`), "o service worker controla a página");
+  ok((await d.texto()).length > 0, "a página abre com o service worker");
+  await d.ev(`navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister()))).then(() => true)`);
+
+  // ---------- tela de carregamento ----------
+  console.log("\nTela de carregamento");
+  const estado = () => d.ev(`(() => { const l = document.querySelector("#main > .loading"); return {boot:!!l, etapa:l ? l.querySelector(".boot-etapa").textContent : "", visivel:l ? getComputedStyle(l.querySelector(".boot-logo")).opacity : "", lento:!!(l && l.querySelector(".boot-lento")), barra:l ? getComputedStyle(l.querySelector(".boot-barra")).display : "", h1:(document.querySelector("#main h1") || {}).textContent || "", sobras:document.querySelectorAll("body > .loading").length}; })()`);
+  const ir = async () => { await d.cmd("Page.navigate", {url:h.url}); };
+  h.definirLoja({app:"balcao", versao:1, config:{loja:"Loja Teste", tema:{cor:"verde"}}, produtos:[], vendas:[], movimentos:[], devolucoes:[], despesas:[], backupEm:hoje()});
+  await d.limpar(false);
+  await d.ev(`localStorage.setItem("fake.delay", "1500"); true`);
+  await ir(); await sleep(2600);
+  let s = await estado();
+  ok(!s.boot && /Entrar|Entre/i.test(await d.texto()), "sem sessão: aparece a tela de entrar");
+  ok(s.sobras === 0, "a tela de carregamento saiu e foi removida");
+  await d.ev(`document.getElementById("au-email").value = ${JSON.stringify(CONTA.email)}; document.getElementById("au-senha").value = "123456"; document.getElementById("f-entrar").requestSubmit(); true`);
+  await sleep(250); s = await estado();
+  ok(s.boot && s.etapa === "Buscando seus dados…", "depois de entrar: carregando com a etapa certa (" + s.etapa + ")");
+  await sleep(650); s = await estado();
+  ok(s.visivel === "1", "a entrada terminou, logo visível");
+  await sleep(1600); s = await estado();
+  ok(!s.boot && /Ana/.test(s.h1), "dados carregados: Painel aberto (" + s.h1 + ")");
+  await sleep(500); s = await estado();
+  ok(s.sobras === 0, "nenhuma cópia da tela de carregamento sobrou na página");
+  ok((await d.ev(`localStorage.getItem("balcao.cor")`)) === "#16794A|#6FD19B", "cor da loja (verde) guardada para a próxima abertura");
+  await d.ev(`localStorage.setItem("fake.delay", "2500"); true`);
+  await ir(); await sleep(1500);
+  const cor = await d.ev(`getComputedStyle(document.querySelector("#main .boot-logo")).backgroundColor`);
+  ok(cor === "rgb(22, 121, 74)", "a próxima abertura já nasce na cor da loja: " + cor);
+  ok(await d.ev(`getComputedStyle(document.querySelector("#main .boot-barra i")).backgroundColor`) === "rgb(22, 121, 74)", "a barrinha também");
+  await sleep(4000);
+  await d.ev(`localStorage.setItem("fake.delay", "6000"); true`);
+  await ir(); await sleep(9000);
+  s = await estado(); ok(s.boot && s.lento, "depois de 8 s aparece o aviso de demora");
+  await sleep(4500);
+  await d.cmd("Emulation.setEmulatedMedia", {features:[{name:"prefers-reduced-motion", value:"reduce"}]});
+  await d.ev(`localStorage.setItem("fake.delay", "2500"); true`);
+  await ir(); await sleep(400);
+  s = await estado(); ok(s.boot && s.visivel === "1" && s.barra === "none", "reduzir movimento: aparece parada, sem barrinha " + JSON.stringify(s));
+  await sleep(5500); s = await estado(); ok(!s.boot && /Ana/.test(s.h1) && s.sobras === 0, "reduzir movimento: abre o Painel (" + s.h1 + ")");
+  await d.cmd("Emulation.setEmulatedMedia", {features:[]});
+  await d.cmd("Network.setBlockedURLs", {urls:["*gsap*"]});
+  await ir(); await sleep(1300);
+  s = await estado(); ok(s.boot && s.visivel === "1", "sem GSAP: a tela aparece pelo CSS");
+  await sleep(4500); s = await estado(); ok(!s.boot && /Ana/.test(s.h1) && s.sobras === 0, "sem GSAP: abre o Painel");
+  await d.cmd("Network.setBlockedURLs", {urls:[]});
+  await d.ev(`localStorage.removeItem("fake.delay"); true`);
+} catch(e){
+  ok(false, "o teste parou: " + (e && e.stack || e));
+}
+const cod = fim(h);
+await h.fechar();
+fs.rmSync(PASTA, {recursive:true, force:true});
+process.exit(cod);

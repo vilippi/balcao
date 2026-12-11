@@ -3,6 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- Ícone na tela do celular: o Balcão abre como app, sem a barra do navegador. -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Balcão">
+<meta name="theme-color" content="#EDEDEA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E0F11" media="(prefers-color-scheme: dark)">
+<!-- Tela de carregamento: já nasce na cor da loja (guardada da última visita) e espera o GSAP por um instante para entrar. -->
+<script>(function(){var r=document.documentElement;r.classList.add("boot-js");try{var c=(localStorage.getItem("balcao.cor")||"").split("|"),h=/^#[0-9a-f]{6}$/i,d=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches;if(h.test(c[0])){r.style.setProperty("--boot-cor",c[0]);r.style.setProperty("--boot-acc",d&&h.test(c[1])?c[1]:c[0])}}catch(e){}})()</script>
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
 <body>
@@ -480,6 +491,13 @@ input[aria-invalid="true"]{border-color:var(--bad);box-shadow:0 0 0 3px color-mi
 }
 .note{font-size:13px;color:var(--muted);margin:0}
 .settings-actions{display:flex;gap:10px;flex-wrap:wrap}
+h3.imp-h{margin:22px 0 0}
+.imp-lista{margin-top:8px;border-top:1px solid var(--line)}
+.imp-row{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}
+.imp-txt{flex:1;min-width:220px;display:grid;gap:2px;font-size:14px}
+.imp-txt b{overflow-wrap:anywhere}
+.app-passos{margin:4px 0 12px;padding-left:20px;font-size:13.5px;line-height:1.6}
+.app-passos li+li{margin-top:2px}
 
 
 /* ---------- fluxo do estoque ---------- */
@@ -827,10 +845,13 @@ input[aria-invalid="true"]{border-color:var(--bad);box-shadow:0 0 0 3px color-mi
 .seg button:hover{color:var(--ink)}
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 1px 3px rgba(16,21,28,.08)}
 .preview{background:var(--sunken);border-radius:8px;padding:10px 12px;font-size:14px;font-variant-numeric:tabular-nums}
+/* aviso de que o registro mudou em outro aparelho: fica preso no alto enquanto a janela rola */
+.janela-aviso{position:sticky;top:10px;z-index:2;font-size:13.5px;line-height:1.45;background:color-mix(in srgb,var(--accent-soft) 88%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 22%,transparent);box-shadow:var(--sh-2)}
 .stockbox{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--sunken);border-radius:10px;padding:12px 14px}
 .stockbox .q{font-family:var(--f-display);font-stretch:110%;font-weight:800;font-size:26px;font-variant-numeric:tabular-nums;line-height:1}
 @media (max-width:760px){
   .overlay{align-items:flex-end;padding:0;padding-top:8vh}
+  .janela-aviso{top:calc(8px - 8vh)}
   .sheet{border-radius:16px 16px 0 0;max-width:none;padding-bottom:env(safe-area-inset-bottom,0px)}
 }
 
@@ -843,7 +864,6 @@ input[aria-invalid="true"]{border-color:var(--bad);box-shadow:0 0 0 3px color-mi
 html:not(.gsap) .toast{animation:tin .18s ease-out}
 .toast.err{background:var(--bad);color:var(--on-bad)}
 @keyframes tin{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
-.loading{padding:60px 0;text-align:center;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .tag:empty{display:none}
 .boot-hint{max-width:56ch;margin:16px auto 0;font-size:14px;line-height:1.5;color:var(--muted);opacity:0;animation:bootHint .3s ease 5s forwards}
@@ -868,10 +888,23 @@ html:not(.gsap) .toast{animation:tin .18s ease-out}
 }
 .cart-line.entrou{border-radius:8px;animation:entrou 1.4s var(--ease)}
 @keyframes entrou{from{background-color:var(--accent-soft);box-shadow:0 0 0 8px var(--accent-soft)}to{background-color:transparent;box-shadow:0 0 0 8px transparent}}
-.loading{display:grid;justify-items:center;gap:14px}
-.loading::before{content:"";width:28px;height:28px;border-radius:50%;border:2.5px solid var(--line-2);border-top-color:var(--accent);animation:gira .8s linear infinite}
-@keyframes gira{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.loading::before{display:none}}
+/* ---------- tela de carregamento ----------
+   Cobre a tela inteira (cabeçalho e menus também) enquanto o Balcão abre: a etiqueta na cor da loja, o nome,
+   uma barrinha que corre e a etapa real ("Conferindo o login", "Buscando seus dados").
+   O GSAP faz a entrada (a etiqueta se desenha, o nome sobe) e a saída por cima da página já pronta; a barrinha
+   corre em CSS. Sem GSAP aparece sozinha depois de .6s; com "reduzir movimento" fica parada e sem a barrinha. */
+.loading{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;padding:24px 24px calc(24px + 9vh);background:var(--bg);color:var(--muted);text-align:center}
+.boot-logo{display:grid;place-items:center;width:68px;height:68px;border-radius:20px;background:var(--boot-cor,var(--brand));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 18px 36px -16px color-mix(in srgb,var(--boot-cor,var(--brand)) 70%,transparent)}
+.boot-logo svg{width:34px;height:34px;overflow:visible}
+.boot-nome{display:block;overflow:hidden;margin-top:22px;padding-block:3px}
+.boot-nome span{display:block;font-family:var(--f-display);font-stretch:125%;font-weight:800;font-size:22px;letter-spacing:.06em;text-transform:uppercase;line-height:1;color:var(--ink)}
+.boot-barra{position:relative;width:132px;height:3px;margin-top:22px;border-radius:3px;background:color-mix(in srgb,var(--ink) 9%,transparent);overflow:hidden}
+.boot-barra i{position:absolute;inset:0 auto 0 0;width:38%;border-radius:inherit;background:var(--boot-acc,var(--accent));animation:bootCorre 1.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes bootCorre{from{transform:translateX(-100%)}to{transform:translateX(265%)}}
+.boot-etapa{margin:14px 0 0;font-size:13.5px;line-height:1.4;min-height:1.4em}
+.boot-lento{margin:6px 0 0;max-width:34ch;font-size:13px;line-height:1.45;color:var(--faint)}
+html.boot-js .loading .boot-in{opacity:0;animation:bootHint .45s var(--ease) .6s forwards}
+@media (prefers-reduced-motion:reduce){html.boot-js .loading .boot-in{opacity:1}.boot-barra{display:none}}
 </style>
 
 <header class="top">
@@ -896,7 +929,7 @@ html:not(.gsap) .toast{animation:tin .18s ease-out}
   <div class="side-navwrap" id="side-navwrap"><span class="side-ind" id="side-ind" aria-hidden="true"></span><nav class="side-nav" id="tabs-side" aria-label="Seções"></nav></div>
   <div class="side-pe"><span class="data-pill" id="hoje-side"></span><span class="salvo" id="salvo-side" role="status"></span></div>
 </aside>
-<main class="wrap" id="main"><div class="loading">Abrindo o balcão…<p class="boot-hint">Se esta tela não mudar, abra o arquivo <b>Balcao.html</b> direto no navegador do computador (Chrome, Edge ou Brave), com dois cliques ou arrastando para uma aba. Pela visualização do Google Drive, do WhatsApp ou de um app de arquivos ele não funciona.</p></div></main>
+<main class="wrap" id="main"><div class="loading" role="status" aria-live="polite"><span class="boot-logo boot-in" aria-hidden="true"><svg viewBox="0 1 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="boot-tag" d="M3 12V4h8l10 10-8 8z"/><circle class="boot-furo" cx="7.5" cy="8.5" r="1.4" fill="currentColor" stroke="none"/></svg></span><span class="boot-nome boot-in" aria-hidden="true"><span>Balcão</span></span><span class="boot-barra boot-in" aria-hidden="true"><i></i></span><p class="boot-etapa boot-in" data-txt="Abrindo o Balcão…">Abrindo o Balcão…</p><p class="boot-hint">Se esta tela não mudar, abra o arquivo <b>Balcao.html</b> direto no navegador do computador (Chrome, Edge ou Brave), com dois cliques ou arrastando para uma aba. Pela visualização do Google Drive, do WhatsApp ou de um app de arquivos ele não funciona.</p></div></main>
 <nav class="bottom-nav" id="tabs-bottom" aria-label="Seções"></nav>
 <div id="modal-root"></div>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
@@ -1009,7 +1042,10 @@ function normConfig(d){
   const mt = d.metas && typeof d.metas === "object" ? d.metas : {};
   const metas = {ligado: !!mt.ligado, hist: (Array.isArray(mt.hist) ? mt.hist : []).filter(h => h && /^\d{4}-\d{2}$/.test(h.desde))
     .map(h => ({desde:h.desde, ...(/^\d{4}-\d{2}$/.test(h.em || "") ? {em:h.em} : {}), fat:numMeta(h.fat), lucro:numMeta(h.lucro), vendas:numMeta(h.vendas)})).sort((a,b) => a.desde.localeCompare(b.desde))};
-  return {loja:String(d.loja||""), canais, cartoes, prazoDev: Number.isFinite(pz) && pz >= 0 && d.prazoDev !== "" && d.prazoDev != null ? Math.floor(pz) : 7, metas, tema:normTema(d.tema)};
+  // planilhas importadas: quando, de qual arquivo e que canais cada uma criou (para poder desfazer)
+  const importacoes = (Array.isArray(d.importacoes) ? d.importacoes : []).filter(i => i && typeof i.id === "string").slice(-60)
+    .map(i => ({id:i.id, em:String(i.em||""), arquivo:String(i.arquivo||""), canais:(Array.isArray(i.canais) ? i.canais : []).map(String), ...(i.desfeitaEm ? {desfeitaEm:String(i.desfeitaEm)} : {})}));
+  return {loja:String(d.loja||""), canais, cartoes, prazoDev: Number.isFinite(pz) && pz >= 0 && d.prazoDev !== "" && d.prazoDev != null ? Math.floor(pz) : 7, metas, tema:normTema(d.tema), importacoes};
 }
 /* ---------- cores do sistema ---------- */
 const CORES = [
@@ -1039,9 +1075,12 @@ function paletaDe(tema){
   for (let k = 0; k < 10 && contraste(dc, "#161b22") < 4.5; k++) dc = misturar(dc, "#ffffff", .2);
   return {id:"custom", nome:"Outra cor", c, s:misturar(c, "#ffffff", .86), i:"#ffffff", dc, ds:misturar(dc, "#0e1217", .78), di:"#0e1217"};
 }
-let TEMA_KEY = "";
+let TEMA_KEY = "", COR_GUARDADA = "";
 function aplicarTema(tema){
   const t = normTema(tema), p = paletaDe(t);
+  // a cor da loja fica guardada para a próxima tela de carregamento (só com os dados da conta já abertos)
+  const cores = p.c + "|" + p.dc;
+  if (cores !== COR_GUARDADA && !TESTE && !S.onb && (S.auth ? S.auth.estado === "dentro" : S.mode === "arquivo")){ COR_GUARDADA = cores; try { localStorage.setItem("balcao.cor", cores); } catch(e){} }
   const k = [p.c, p.dc, t.modo, S.mode].join("|"); if (k === TEMA_KEY) return; TEMA_KEY = k;
   let el = document.getElementById("tema-css");
   if (!el){ el = document.createElement("style"); el.id = "tema-css"; document.body.appendChild(el); }
@@ -1052,6 +1091,9 @@ function aplicarTema(tema){
   if (t.modo === "claro") r.setAttribute("data-theme", "light");
   else if (t.modo === "escuro") r.setAttribute("data-theme", "dark");
   else if (S.mode !== "db") r.removeAttribute("data-theme");
+  // barra de status do celular (app instalado): segue o claro/escuro escolhido em Ajustes
+  const fixo = r.getAttribute("data-theme");
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.content = (fixo ? fixo === "dark" : /dark/.test(m.media)) ? "#0E0F11" : "#EDEDEA"; });
 }
 function temaPicker(tema, act){
   const t = normTema(tema), p = paletaDe(t);
@@ -1126,7 +1168,7 @@ const carregarScript = src => new Promise((ok, erro) => { const sc = document.cr
 const urlBase = () => location.origin + location.pathname;
 const RECUPERANDO_URL = /type=recovery/.test(String(location.hash) + String(location.search));
 const AuthNuvem = {
-  tipo:"nuvem", sb:null, versao:null, recuperando:RECUPERANDO_URL,
+  tipo:"nuvem", sb:null, recuperando:RECUPERANDO_URL,
   async iniciar(){
     await comPrazo(carregarScript(SUPABASE_JS), 15000, "carregando o login");
     this.sb = window.supabase.createClient(NUVEM.url, NUVEM.chave, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}});
@@ -1143,26 +1185,34 @@ const AuthNuvem = {
     return {usuario: data.session ? this.usuario(data.session.user) : null, confirmar: !data.session};
   },
   async entrar(email, senha){ const {data, error} = await this.sb.auth.signInWithPassword({email, password:senha}); if (error) throw erroAuth(error); return this.usuario(data.user); },
-  async sair(){ await this.sb.auth.signOut(); this.versao = null; },
+  async sair(){ await this.sb.auth.signOut(); },
   async recuperar(email){ const {error} = await this.sb.auth.resetPasswordForEmail(email, {redirectTo:urlBase()}); if (error) throw erroAuth(error); return ""; },
   async novaSenha(senha){ const {error} = await this.sb.auth.updateUser({password:senha}); if (error) throw erroAuth(error); this.recuperando = false; },
+  // a loja inteira e a versão dela; null se a loja ainda não existe no servidor
   async carregar(id){
     const {data, error} = await this.sb.from("lojas").select("dados, versao").eq("id", id).maybeSingle();
     if (error) throw error;
-    this.versao = data ? (Number(data.versao) || 0) : null;
-    return data && data.dados ? data.dados : null;
+    return data ? {dados: data.dados || null, versao: Number(data.versao) || 0} : null;
   },
-  async salvar(id, dados){
-    if (this.versao === null){
-      const {data, error} = await this.sb.from("lojas").insert({id, dados, versao:1}).select("versao").single();
-      if (error){ if (String(error.code) === "23505"){ const e = new Error("conflito"); e.conflito = true; throw e; } throw error; }
-      this.versao = Number(data && data.versao) || 1; return;
-    }
-    const nova = this.versao + 1;
-    const {data, error} = await this.sb.from("lojas").update({dados, versao:nova, atualizado_em:new Date().toISOString()}).eq("id", id).eq("versao", this.versao).select("versao");
+  // consulta leve: só o número da versão, para saber se outro aparelho salvou
+  async versaoRemota(id){
+    const {data, error} = await this.sb.from("lojas").select("versao").eq("id", id).maybeSingle();
     if (error) throw error;
-    if (!data || !data.length){ const e = new Error("conflito"); e.conflito = true; throw e; }
-    this.versao = nova;
+    return data ? (Number(data.versao) || 0) : null;
+  },
+  // grava só se o servidor ainda estiver na versão que este aparelho conhece; devolve a versão nova
+  async salvar(id, dados, versao){
+    const conflito = () => Object.assign(new Error("conflito"), {conflito:true});
+    if (versao === null){
+      const {data, error} = await this.sb.from("lojas").insert({id, dados, versao:1}).select("versao").single();
+      if (error){ if (String(error.code) === "23505") throw conflito(); throw error; }
+      return Number(data && data.versao) || 1;
+    }
+    const nova = versao + 1;
+    const {data, error} = await this.sb.from("lojas").update({dados, versao:nova, atualizado_em:new Date().toISOString()}).eq("id", id).eq("versao", versao).select("versao");
+    if (error) throw error;
+    if (!data || !data.length) throw conflito();
+    return nova;
   }
 };
 function resetDados(){
@@ -1171,32 +1221,67 @@ function resetDados(){
   S.venda = novaVenda(); S.openSale = null;
 }
 async function entrouNaConta(u){
-  S.conta = u; S.onb = null; S.nuvem = {estado:"ok"};
+  S.conta = u; S.onb = null; S.nuvem = {estado:"ok"}; S.semRede = false;
+  let negativos = [];
   if (AUTH.tipo === "teste"){
     LS_KEY = "balcao.teste.dados." + u.id;
     resetDados();
     if (localStorage.getItem(LS_KEY)) loadLocal(); else S.onb = {passo:"cores"};
   } else {
     LS_KEY = "balcao.nuvem." + u.id;
-    S.auth = {estado:"carregando"}; render();
-    try {
-      const d = await comPrazo(AUTH.carregar(u.id), 20000, "buscando seus dados");
-      resetDados();
-      if (d) aplicarDados(d); else S.onb = {passo:"cores"};
-      salvarCache();
-    } catch(e){
+    S.auth = {estado:"carregando"}; etapaBoot("Buscando seus dados…"); render();
+    // o que ficou guardado neste aparelho: pode ter mudança que ainda não chegou ao servidor
+    // (feita sem internet, ou o app fechou no meio do envio)
+    const cache = lerCacheConta(), nv = cache && cache.nv && typeof cache.nv === "object" ? cache.nv : null, guardada = lerBase();
+    const vCache = nv && nv.versao != null ? Number(nv.versao) : null;
+    let baseCache = nv && guardada && guardada.versao === vCache ? guardada.base : null;
+    const temPendencia = () => !!(nv && (nv.pend || (baseCache && impressaoNuvem(cache) !== impressaoNuvem(baseCache))));
+    let r = null, semRede = false;
+    try { r = await comPrazo(AUTH.carregar(u.id), 20000, "buscando seus dados"); }
+    catch(e){
       const semPermissao = e && (String(e.code) === "42501" || /permission denied/i.test(String(e.message || "")));
-      S.auth = {estado:"erro", msg: semPermissao ? "O banco de dados ainda não liberou o acesso do Balcão. Rode o arquivo supabase.sql de novo no Supabase (SQL Editor › Run) e tente outra vez." : "Não consegui buscar seus dados. Verifique a internet e tente de novo."};
-      render(); return;
+      if (semPermissao || !nv){
+        S.auth = {estado:"erro", msg: semPermissao ? "O banco de dados ainda não liberou o acesso do Balcão. Rode o arquivo supabase.sql de novo no Supabase (SQL Editor › Run) e tente outra vez." : "Não consegui buscar seus dados. Verifique a internet e tente de novo."};
+        render(); return;
+      }
+      semRede = true;
     }
+    resetDados(); NV.tentativas = 0; NV.tentado = null;
+    // o app fechou (ou a internet caiu) no meio de um envio que chegou ao servidor: o que está lá já é o daqui
+    const confirmado = !semRede && nv && confirmouEnvio(r, nv.tentado);
+    if (confirmado) baseCache = r.dados;
+    const pendente = temPendencia();
+    if (semRede){
+      // sem internet: abre com o que está guardado aqui; o que for feito sai quando a conexão voltar
+      aplicarDados(cache); S.backupEm = isIso(cache.backupEm) ? cache.backupEm : null;
+      definirBase(baseCache, vCache); NV.tentado = nv.tentado || null; nuvemPend = pendente; S.semRede = true;
+    } else if (r && r.dados){
+      if (pendente){
+        // junta o que ficou aqui com o que está no servidor, em vez de trocar um pelo outro
+        const m = mesclar(baseCache, cache, r.dados);
+        aplicarDados(m.dados); S.backupEm = m.dados.backupEm; negativos = m.negativos;
+        definirBase(r.dados, r.versao); nuvemPend = impressaoNuvem(m.dados) !== NV.imp;
+      } else {
+        aplicarDados(r.dados); S.backupEm = isIso(r.dados.backupEm) ? r.dados.backupEm : null;
+        definirBase(r.dados, r.versao); nuvemPend = false;
+      }
+    } else {
+      definirBase(null, r ? r.versao : null);
+      if (pendente){ aplicarDados(cache); S.backupEm = isIso(cache.backupEm) ? cache.backupEm : null; nuvemPend = true; }
+      else { S.onb = {passo:"cores"}; nuvemPend = false; }
+    }
+    salvarCache(); gravarBase();
   }
   S.auth = {estado:"dentro"}; S.venda = novaVenda();
   if (S.onb) S.config = {...S.config, loja: S.config.loja || ""};
   render(); window.scrollTo({top:0});
+  if (S.mode === "nuvem" && nuvemPend && !S.onb){ S.nuvem = {estado:"pendente"}; renderSalvo(); salvarNuvem(); }
+  avisarNegativos(negativos);
 }
 async function sairDaConta(){
   try { await flushNuvem(); } catch(e){}
   try { await AUTH.sair(); } catch(e){}
+  salvarCache(); clearTimeout(persistT); clearTimeout(nuvemT); clearTimeout(SYNC.depois); nuvemPend = false; definirBase(null, null); NV.tentativas = 0; NV.tentado = null; S.semRede = false;
   S.conta = null; S.onb = null; resetDados(); S.auth = {estado:"fora", tela:"entrar"}; S.tab = "painel";
   if (AUTH.tipo === "teste") LS_KEY = "balcao.teste.dados.v1";
   try { history.replaceState(null, "", "#painel"); } catch(_){}
@@ -1210,20 +1295,253 @@ function agendarNuvem(){
   nuvemPend = true; if (!S.nuvem || S.nuvem.estado !== "conflito") S.nuvem = {estado:"pendente"};
   renderSalvo(); clearTimeout(nuvemT); nuvemT = setTimeout(salvarNuvem, 1200);
 }
-async function salvarNuvem(){
+async function salvarNuvem(o){
+  const doSync = !!(o && o.doSync);
   if (!S.conta || S.mode !== "nuvem") return;
-  if (nuvemProm){ try { await nuvemProm; } catch(e){} }
-  if (!nuvemPend || (S.nuvem && S.nuvem.estado === "conflito")) return;
-  nuvemPend = false; S.nuvem = {estado:"salvando"}; renderSalvo();
-  nuvemProm = AUTH.salvar(S.conta.id, dadosObj());
-  try { await nuvemProm; S.nuvem = {estado:"ok", em:Date.now()}; }
-  catch(e){
-    if (e && e.conflito){ S.nuvem = {estado:"conflito"}; render(); }
-    else { S.nuvem = {estado:"erro"}; nuvemPend = true; clearTimeout(nuvemT); nuvemT = setTimeout(salvarNuvem, 8000); }
+  // um envio de cada vez, e nunca no meio de uma sincronização (a não ser o envio que ela mesma faz)
+  for (;;){
+    if (nuvemProm){ try { await nuvemProm; } catch(e){} continue; }
+    if (!doSync && SYNC.prom){ try { await SYNC.prom; } catch(e){} continue; }
+    break;
   }
-  nuvemProm = null; renderSalvo();
+  if (!S.conta || !nuvemPend || (S.nuvem && S.nuvem.estado === "conflito")) return;
+  nuvemPend = false; S.nuvem = {estado:"salvando"}; renderSalvo();
+  // a base passa a ser exatamente o que foi enviado, copiado antes do envio:
+  // o que mudar aqui durante o envio continua contando como mudança deste aparelho
+  const enviado = clonar(dadosObj()), conta = S.conta.id;
+  // marca do envio, guardada antes dele: se a resposta se perder, dá para reconhecer depois
+  // que o servidor já tem isto (e não contar a mesma venda duas vezes)
+  NV.tentado = {versao: NV.versao == null ? 1 : NV.versao + 1, hash: hashTxt(impressaoNuvem(enviado))};
+  const p = AUTH.salvar(conta, enviado, NV.versao);
+  nuvemProm = p; salvarCache();
+  let res = "ok";
+  try {
+    const nova = await p;
+    NV.tentado = null;
+    if (S.conta && S.conta.id === conta){
+      definirBase(enviado, nova); NV.tentativas = 0; gravarBase();
+      S.nuvem = {estado: nuvemPend ? "pendente" : "ok", em:Date.now()};
+      if (S.semRede){ S.semRede = false; schedule(); }
+    }
+  } catch(e){
+    nuvemPend = true;
+    if (e && e.conflito){ res = "conflito"; NV.tentado = null; }
+    else { res = "erro"; S.nuvem = {estado:"erro"}; clearTimeout(nuvemT); nuvemT = setTimeout(salvarNuvem, 8000); }
+  }
+  if (nuvemProm === p) nuvemProm = null;
+  salvarCache(); renderSalvo();
+  if (res === "conflito"){
+    // outro aparelho salvou antes: busca o que ele fez, junta com o daqui e envia de novo.
+    // Só depois de 3 tentativas seguidas aparece o aviso antigo.
+    NV.tentativas++;
+    if (NV.tentativas > 3){ S.nuvem = {estado:"conflito"}; render(); }
+    else if (!doSync) await sincronizarNuvem({forcar:true, motivo:"conflito"});
+  }
+  return res;
 }
 async function flushNuvem(){ clearTimeout(nuvemT); if (nuvemPend) await salvarNuvem(); else if (nuvemProm) await nuvemProm; }
+
+/* ---------- sincronização entre aparelhos ----------
+   A loja é um bloco só no servidor, com um número de versão. NV.base é o último estado que o servidor
+   confirmou para este aparelho. Comparando a base com o que está aqui e com o que está lá, dá para saber
+   quem mudou o quê e juntar as duas coisas, em vez de uma apagar a outra. Sem Realtime: o aparelho
+   pergunta a versão ao voltar para a aba, a cada minuto e quando a internet volta. */
+const NV = {base:null, versao:null, imp:"", tentativas:0, tentado:null};
+const SYNC = {prom:null, ult:0, denovo:false, depois:null};
+const COLS_NUVEM = ["produtos", "vendas", "movimentos", "devolucoes", "despesas"];
+const clonar = x => x == null ? null : JSON.parse(JSON.stringify(x));
+// JSON com as chaves em ordem (o jsonb do servidor devolve as chaves em outra ordem), pulando undefined como o JSON faz
+function estavel(x){
+  if (Array.isArray(x)) return "[" + x.map(v => v === undefined || typeof v === "function" ? "null" : estavel(v)).join(",") + "]";
+  if (x && typeof x === "object"){
+    if (typeof x.toJSON === "function") return estavel(x.toJSON());
+    return "{" + Object.keys(x).sort().filter(k => x[k] !== undefined && typeof x[k] !== "function").map(k => JSON.stringify(k) + ":" + estavel(x[k])).join(",") + "}";
+  }
+  const s = JSON.stringify(x); return s === undefined ? "null" : s;
+}
+const igual = (a, b) => estavel(a) === estavel(b);
+// as coleções da loja no formato salvo (aceita também o do cache: movs, devs, desps)
+function normDados(d){
+  d = d || {};
+  return {produtos:listaOk(d.produtos), vendas:listaOk(d.vendas), movimentos:listaOk(d.movimentos || d.movs), devolucoes:listaOk(d.devolucoes || d.devs),
+    despesas:listaOk(d.despesas || d.desps), config:d.config && typeof d.config === "object" ? d.config : null, backupEm:isIso(d.backupEm) ? d.backupEm : null};
+}
+const impressaoNuvem = d => estavel(normDados(d));
+// resumo curto de um texto (cyrb53), para guardar a marca de um envio sem guardar o envio inteiro
+function hashTxt(s){
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < s.length; i++){ const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+// o servidor está exatamente no envio marcado (a resposta dele se perdeu)
+const confirmouEnvio = (r, t) => !!(t && r && r.dados && Number(r.versao) === Number(t.versao) && hashTxt(impressaoNuvem(r.dados)) === t.hash);
+function definirBase(base, versao){ NV.base = base ? clonar(base) : null; NV.versao = versao == null ? null : Number(versao); NV.imp = NV.base ? impressaoNuvem(NV.base) : ""; }
+// a base fica numa chave separada do cache: é grande e só muda quando o servidor confirma alguma coisa
+const chaveBase = () => LS_KEY + ".base";
+function gravarBase(){
+  if (S.mode !== "nuvem" || !S.conta) return;
+  try { localStorage.setItem(chaveBase(), JSON.stringify({versao:NV.versao, base:NV.base})); }
+  catch(e){ try { localStorage.removeItem(chaveBase()); } catch(_){} }  // sem espaço: sem base, a próxima junção só soma
+}
+function lerBase(){ try { const b = JSON.parse(localStorage.getItem(chaveBase()) || "null"); return b && typeof b === "object" ? b : null; } catch(e){ return null; } }
+function lerCacheConta(){ try { const c = JSON.parse(localStorage.getItem(LS_KEY) || "null"); return c && typeof c === "object" && Array.isArray(c.produtos) ? c : null; } catch(e){ return null; } }
+
+/* mesclar(base, local, remoto): função pura. Registro a registro pelo id:
+   - mudou só de um lado: fica esse lado (inclusive apagar);
+   - mudou dos dois: junta campo a campo; o mesmo campo mudado nos dois vale o deste aparelho
+     (itens, pagamento e outros campos com coisas dentro contam como um campo só);
+   - estoque é contador: remoto + (local − base), as vendas dos dois aparelhos baixam;
+   - apagado de um lado e editado do outro: fica o editado; novos dos dois lados: entram todos.
+   Sem base (perdida), tudo conta como novo dos dois lados: junta sem apagar nada. */
+function mesclarCampos(b, l, r, neg){
+  const out = {};
+  for (const k of new Set([...Object.keys(r), ...Object.keys(l), ...(b ? Object.keys(b) : [])])){
+    const v = neg && b && k === "estoque" ? (Number(r[k])||0) + (Number(l[k])||0) - (Number(b[k])||0)
+      : igual(l[k], b ? b[k] : undefined) ? r[k] : l[k];
+    if (v !== undefined) out[k] = v;
+  }
+  if (neg && b && out.estoque < 0 && (Number(l.estoque)||0) >= 0 && (Number(r.estoque)||0) >= 0) neg.push({id:out.id, nome:String(out.nome || "Um item"), estoque:out.estoque});
+  return out;
+}
+function mesclarLista(bl, ll, rl, neg){
+  const bm = new Map((bl || []).map(x => [x.id, x])), lm = new Map(ll.map(x => [x.id, x])), rm = new Map(rl.map(x => [x.id, x]));
+  const out = [];
+  for (const r of rl){
+    const b = bm.get(r.id), l = lm.get(r.id);
+    if (!l){ if (!(b && igual(b, r))) out.push(r); continue; }   // apagado aqui e não mexido lá: sai
+    if (b && igual(l, b)) out.push(r);                             // só lá mudou, ou ninguém
+    else if (b && igual(r, b)) out.push(l);                        // só aqui mudou
+    else if (!b && igual(l, r)) out.push(r);                       // iguais
+    else out.push(mesclarCampos(b, l, r, neg));                    // os dois mudaram (mesmo que igual: o estoque soma)
+  }
+  for (const l of ll){                                             // os novos deste aparelho vão no fim
+    if (rm.has(l.id)) continue;
+    const b = bm.get(l.id);
+    if (!(b && igual(b, l))) out.push(l);                          // apagado lá e não mexido aqui: sai
+  }
+  return out;
+}
+function mesclarConfig(b, l, r){
+  if (!l || !r) return l || r || null;
+  const out = {};
+  for (const k of new Set([...Object.keys(r), ...Object.keys(l), ...(b ? Object.keys(b) : [])])){
+    const bv = b ? b[k] : undefined;
+    // as planilhas importadas são uma lista: duas importações feitas ao mesmo tempo ficam as duas
+    const v = k === "importacoes" ? mesclarLista(Array.isArray(bv) ? listaOk(bv) : null, listaOk(l[k]), listaOk(r[k])) : igual(l[k], bv) ? r[k] : l[k];
+    if (v !== undefined) out[k] = v;
+  }
+  return out;
+}
+function mesclar(base, local, remoto){
+  const B = base ? normDados(base) : null, L = normDados(local), R = normDados(remoto);
+  const dados = {}, negativos = [];
+  for (const c of COLS_NUVEM) dados[c] = mesclarLista(B && B[c], L[c], R[c], c === "produtos" ? negativos : null);
+  dados.config = mesclarConfig(B && B.config, L.config, R.config);
+  dados.backupEm = [L.backupEm, R.backupEm].filter(Boolean).sort().pop() || null;
+  return {dados, negativos};
+}
+function avisarNegativos(neg){
+  if (!neg || !neg.length) return;
+  const nomes = neg.map(x => x.nome), lista = nomes.length > 1 ? nomes.slice(0, -1).join(", ") + " e " + nomes[nomes.length - 1] : nomes[0];
+  toast(neg.length === 1 ? `${lista} foi vendido nos dois aparelhos e ficou com estoque ${String(neg[0].estoque).replace("-", "−")}. Confira em Estoque.`
+    : `${lista} foram vendidos nos dois aparelhos e ficaram com estoque negativo. Confira em Estoque.`, true);
+}
+// troca os dados pelos que chegaram, sem zerar o que a pessoa está fazendo: carrinho, venda aberta,
+// Ajustes ainda não salvos e janela aberta continuam
+function aplicarRemoto(d){
+  const x = normDados(d);
+  S.produtos = x.produtos; S.vendas = x.vendas; S.movs = x.movimentos; S.devs = x.devolucoes; S.desps = x.despesas;
+  S.config = normConfig(x.config); S.backupEm = x.backupEm;
+  sortVendas(); sortDesps(); S.movs.sort((a,b)=>(b.ts||0)-(a.ts||0));
+  if (S.venda){
+    S.venda.itens = (S.venda.itens || []).filter(it => it.avulso || prodById(it.pid));
+    if (!canalById(S.venda.canal)) S.venda.canal = S.config.canais[0] ? S.config.canais[0].id : "";
+  }
+  if (S.openSale && !S.vendas.some(v => v.id === S.openSale)) S.openSale = null;
+  if (!S.ajDirty && !S.ajMetasDirty) S.aj = null;
+  salvarCache(); janelaAtualizada(); schedule();
+}
+const podeSincronizar = () => S.mode === "nuvem" && !!S.conta && !!AUTH && AUTH.tipo === "nuvem" && !!S.auth && S.auth.estado === "dentro" && !S.onb;
+function sincronizarNuvem(o){
+  o = o || {};
+  if (!podeSincronizar() || (!o.forcar && document.visibilityState === "hidden")) return Promise.resolve();
+  if (SYNC.prom){ if (o.forcar) SYNC.denovo = true; return SYNC.prom; }
+  if (!o.forcar && Date.now() - SYNC.ult < 5000){
+    // consultou agora há pouco: consulta de novo quando passarem os 5 s, em vez de esperar o próximo minuto
+    clearTimeout(SYNC.depois);
+    SYNC.depois = setTimeout(() => sincronizarNuvem({motivo:o.motivo}), 5050 - (Date.now() - SYNC.ult));
+    return Promise.resolve();
+  }
+  clearTimeout(SYNC.depois);
+  SYNC.ult = Date.now();
+  const p = sincronizar1(o).catch(() => {
+    // o servidor não respondeu: tenta de novo ao voltar para a aba, no próximo minuto ou quando a internet voltar
+    if (nuvemPend && S.nuvem && S.nuvem.estado === "salvando"){ S.nuvem = {estado:"erro"}; renderSalvo(); clearTimeout(nuvemT); nuvemT = setTimeout(salvarNuvem, 8000); }
+  }).finally(() => {
+    if (SYNC.prom === p) SYNC.prom = null;
+    if (SYNC.denovo){ SYNC.denovo = false; sincronizarNuvem({forcar:true, motivo:"de novo"}); }
+  });
+  SYNC.prom = p;
+  return p;
+}
+async function sincronizar1(o){
+  for (;;){
+    if (nuvemProm){ try { await nuvemProm; } catch(e){} }
+    if (!podeSincronizar()) return;
+    const id = S.conta.id;
+    const vr = await comPrazo(AUTH.versaoRemota(id), 15000, "conferindo a versão");
+    if (!podeSincronizar() || S.conta.id !== id) return;
+    if (S.semRede){ S.semRede = false; schedule(); }
+    if (vr === NV.versao){
+      // ninguém salvou: só envia já o que estiver pendente quando pedido (internet voltou)
+      if (!(o.forcar && nuvemPend)) return;
+      clearTimeout(nuvemT);
+      if ((await salvarNuvem({doSync:true})) === "conflito" && NV.tentativas <= 3) continue;
+      return;
+    }
+    const r = await comPrazo(AUTH.carregar(id), 20000, "buscando as mudanças");
+    if (!podeSincronizar() || S.conta.id !== id) return;
+    if (nuvemProm) continue;
+    // um envio daqui cuja resposta se perdeu chegou ao servidor: ele vira a base
+    if (confirmouEnvio(r, NV.tentado)){ definirBase(r.dados, r.versao); NV.tentado = null; }
+    const antes = impressaoNuvem(dadosObj());
+    let negativos = [];
+    if (!r || !r.dados){
+      // a loja não está mais no servidor: o que está aqui vai de novo
+      definirBase(null, r ? r.versao : null); nuvemPend = true;
+    } else if (!nuvemPend && NV.base && NV.imp === antes){
+      // nada mudou aqui desde a base: fica o do servidor
+      definirBase(r.dados, r.versao); aplicarRemoto(r.dados);
+    } else {
+      const m = mesclar(NV.base, dadosObj(), r.dados);
+      definirBase(r.dados, r.versao);
+      nuvemPend = impressaoNuvem(m.dados) !== NV.imp;
+      negativos = m.negativos;
+      aplicarRemoto(m.dados);
+    }
+    gravarBase(); salvarCache();
+    if (negativos.length) avisarNegativos(negativos);
+    else if (impressaoNuvem(dadosObj()) !== antes) toast("Chegaram mudanças do outro aparelho");
+    if (nuvemPend){
+      clearTimeout(nuvemT);
+      if ((await salvarNuvem({doSync:true})) === "conflito" && NV.tentativas <= 3) continue;
+    } else {
+      clearTimeout(nuvemT);
+      if (!S.nuvem || S.nuvem.estado !== "conflito"){ S.nuvem = {estado:"ok", em:Date.now()}; renderSalvo(); }
+    }
+    return;
+  }
+}
+// aba escondida ou app fechando: grava já neste aparelho e envia sem esperar a pausa de 1,2 s
+// (no celular a aba é congelada logo depois, e o iPhone não avisa o fechamento com beforeunload)
+function enviarJa(){
+  if (S.mode !== "nuvem" || !S.conta) return;
+  if (ajT){ clearTimeout(ajT); ajT = null; salvarAjustesAuto(false); }
+  clearTimeout(persistT); salvarCache();
+  if (nuvemPend){ clearTimeout(nuvemT); salvarNuvem(); }
+}
 
 function numMeta(v){ const n = typeof v === "number" ? v : parseNum(v); return Number.isFinite(n) && n > 0 ? Math.round(n*100)/100 : null; }
 function metaCfg(cfg, ym){
@@ -1397,8 +1715,17 @@ const LS_REAL = "balcao.dados.v1";
 let LS_KEY = TESTE ? "balcao.teste.dados.v1" : LS_REAL;
 let persistT = null;
 function salvarCache(){
-  try { localStorage.setItem(LS_KEY, JSON.stringify({produtos:S.produtos, vendas:S.vendas, movs:S.movs, devs:S.devs, desps:S.desps, config:S.config, backupEm:S.backupEm||null})); return true; }
-  catch(e){ return false; }
+  if (S.mode === "nuvem" && !S.conta) return false;
+  const c = {produtos:S.produtos, vendas:S.vendas, movs:S.movs, devs:S.devs, desps:S.desps, config:S.config, backupEm:S.backupEm||null};
+  // na nuvem, junto vai a versão que este aparelho conhece e se ainda há algo para enviar
+  if (S.mode === "nuvem") c.nv = {versao:NV.versao, pend:!!(nuvemPend || nuvemProm), tentado:NV.tentado};
+  let txt;
+  try { txt = JSON.stringify(c); localStorage.setItem(LS_KEY, txt); return true; }
+  catch(e){
+    // sem espaço: o cache vale mais que a base (sem a base, a próxima junção só soma)
+    if (S.mode === "nuvem" && txt){ try { localStorage.removeItem(chaveBase()); localStorage.setItem(LS_KEY, txt); return true; } catch(_){} }
+    return false;
+  }
 }
 function persistLocal(){
   if (S.mode !== "arquivo" && S.mode !== "nuvem") return;
@@ -1420,7 +1747,7 @@ const IDB = {
 };
 function dadosObj(){
   return {app:"balcao", versao:1, salvoEm:new Date().toISOString(), config:S.config,
-    produtos:S.produtos, vendas:S.vendas, movimentos:S.movs, devolucoes:S.devs, despesas:S.desps};
+    produtos:S.produtos, vendas:S.vendas, movimentos:S.movs, devolucoes:S.devs, despesas:S.desps, backupEm:S.backupEm || null};
 }
 const listaOk = a => (Array.isArray(a) ? a : []).filter(x => x && typeof x === "object" && typeof x.id === "string");
 function dadosValidos(d){ return !!(d && d.app === "balcao" && Array.isArray(d.produtos) && Array.isArray(d.vendas)); }
@@ -1967,8 +2294,9 @@ function xlAcharCanal(nome, canais){
   return canais.find(c => limpa(c.nome) === alvo || c.id === alvo)
     || (alvo.length >= 4 ? canais.find(c => limpa(c.nome).startsWith(alvo)) : null) || null;
 }
-function xlMontar(x, calc){
+function xlMontar(x, calc, lote){
   const canais = S.config.canais.map(c => ({...c})), novos = [];
+  const marca = lote ? {importado:"planilha", lote} : {importado:"planilha"};
   const canalDe = nome => {
     const nm = String(nome || "").trim() || "Não informado";
     let c = xlAcharCanal(nm, canais);
@@ -1987,14 +2315,14 @@ function xlMontar(x, calc){
         const item = {pid:null, avulso:true, nome: r.produto || "Item da planilha", sku:"", categoria: r.categoria || "", qtd: r.qtd, preco: round2(r.total / r.qtd), custo: round2(r.custo / r.qtd)};
         if (r.compra) item.compra = r.compra;
         vendas.push({id:novoId(), data:r.data, ts, canal:c.id, canalNome:c.nome, cliente:r.cliente, itens:[item], subtotal:r.total, desconto:0,
-          total:r.total, custo:r.custo, taxas:r.taxas, outros:r.frete, lucro:r.lucro, importado:"planilha"});
+          total:r.total, custo:r.custo, taxas:r.taxas, outros:r.frete, lucro:r.lucro, ...marca});
       } else if (g.tipo === "despesas"){
-        despesas.push({id:novoId(), nome:r.nome, valor:r.valor, data:r.data, obs:"", pagamento:null, tipo:"outra", qtd:r.qtd, unidade:"", ts, importado:"planilha"});
+        despesas.push({id:novoId(), nome:r.nome, valor:r.valor, data:r.data, obs:"", pagamento:null, tipo:"outra", qtd:r.qtd, unidade:"", ts, ...marca});
       } else {
         const id = novoId();
         produtos.push({id, nome:r.nome, sku:r.sku, categoria:r.categoria, origem:r.origem, custo:r.custoUnit, preco:r.preco, estoque:r.qtd, qtdComprada:r.qtd,
-          etapa:"anunciado", compra:dt, entrada:dt, previsao:"", prazoDev:"", anuncios:[], anunciadoEm:dt, pagamento:null, criadoEm:ts, importado:"planilha"});
-        movs.push({id:novoId(), ts, data:dt, pid:id, nome:r.nome, tipo:"compra", qtd:r.qtd, custoUnit:r.custoUnit, obs:r.origem});
+          etapa:"anunciado", compra:dt, entrada:dt, previsao:"", prazoDev:"", anuncios:[], anunciadoEm:dt, pagamento:null, criadoEm:ts, ...marca});
+        movs.push({id:novoId(), ts, data:dt, pid:id, nome:r.nome, tipo:"compra", qtd:r.qtd, custoUnit:r.custoUnit, obs:r.origem, ...(lote ? {lote} : {})});
       }
     }
   });
@@ -2106,7 +2434,7 @@ function viewExcel(o, passos){
       ${x.grupos.map((g, gi) => xlGrupoHtml(g, gi, calc[gi])).join("")}
       ${x.semTabela && x.semTabela.length ? `<p class="small muted" style="margin-top:12px">Abas sem tabela reconhecida: ${x.semTabela.map(esc).join(", ")}.</p>` : ""}
       ${m.novos.length ? `<div class="banner info" style="margin-top:14px"><p>${m.novos.length === 1 ? "Canal novo" : "Canais novos"} que ${m.novos.length === 1 ? "vai ser criado" : "vão ser criados"}: ${m.novos.map(c => `<b>${esc(c.nome)}</b>`).join(", ")}. ${m.novos.length === 1 ? "Fica" : "Ficam"} sem taxa; dá para ajustar em Ajustes.</p></div>` : ""}
-      ${dup ? `<div class="banner warn" style="margin-top:14px"><p><b>Você já importou uma planilha antes.</b> Importar de novo soma tudo outra vez e duplica o que for repetido.</p></div>` : ""}`;
+      ${dup ? `<div class="banner warn" style="margin-top:14px"><p><b>Você já importou uma planilha antes.</b> Importar de novo soma tudo outra vez e duplica o que for repetido. Se a anterior estava errada, desfaça ela antes em Ajustes, na lista de importações.</p></div>` : ""}`;
   }
   const n = m ? m.vendas.length + m.despesas.length + m.produtos.length : 0;
   if (n) acoes = `<button class="btn primary big" data-act="xl-importar" ${x.importando ? "disabled" : ""}>${x.importando ? "Importando…" : "Importar " + xlRotulo(m)}</button>${voltar}`;
@@ -2150,9 +2478,11 @@ async function lerPlanilha(file){
 async function importarPlanilha(){
   const o = S.onb, x = o && o.excel;
   if (!x || !x.grupos || x.importando) return;
-  const m = xlMontar(x, xlCalc(x)), n = m.vendas.length + m.despesas.length + m.produtos.length;
+  const lote = "imp" + uid() + uid();
+  const m = xlMontar(x, xlCalc(x), lote), n = m.vendas.length + m.despesas.length + m.produtos.length;
   if (!n){ toast("Marque pelo menos uma parte da planilha para importar.", true); return; }
-  const cfg = {...S.config, canais:m.canais}, rot = xlRotulo(m);
+  const reg = {id:lote, em:new Date().toISOString(), arquivo:x.nome || "", canais:m.novos.map(c => c.id)};
+  const cfg = {...S.config, canais:m.canais, importacoes:[...(S.config.importacoes || []), reg]}, rot = xlRotulo(m);
   x.importando = true; render();
   try {
     if (!o.deAjustes){
@@ -2171,9 +2501,10 @@ async function importarPlanilha(){
       for (let i = 0; i < docs.length; i += 6) await Promise.all(docs.slice(i, i + 6).map(([c, d]) => store.add(c, semId(d))));
     } else {
       aplicarDados({produtos:S.produtos.concat(m.produtos), vendas:S.vendas.concat(m.vendas), movimentos:S.movs.concat(m.movs), devolucoes:S.devs, despesas:S.desps.concat(m.despesas), config:cfg});
-      persistLocal();
     }
+    // fecha a tela de importação antes de salvar: com ela aberta, a nuvem não salva (agendarNuvem)
     S.onb = null; S.tab = "painel";
+    if (!DB) persistLocal();
     try { history.replaceState(null, "", "#painel"); } catch(_){}
     render(); window.scrollTo({top:0});
     toast(`Pronto: ${rot} da planilha.`);
@@ -2238,8 +2569,18 @@ function loadLocal(){
     sortVendas(); sortDesps();
   } catch(e){ toast("Não foi possível ler os dados salvos neste navegador.", true); }
 }
-function baixarArquivo({filename, data}){
-  const blob = new Blob([data], {type: filename.endsWith(".json") ? "application/json" : "text/csv;charset=utf-8"});
+async function baixarArquivo({filename, data}){
+  const type = filename.endsWith(".json") ? "application/json" : "text/csv;charset=utf-8";
+  // No iPhone, com o Balcão aberto pelo ícone, o download não funciona: o arquivo vai pela tela de
+  // compartilhar, que tem "Salvar em Arquivos", Google Drive, WhatsApp e e-mail.
+  if (NO_IOS && COMO_APP() && navigator.canShare){
+    const f = new File([data], filename, {type: type.split(";")[0]});
+    if (navigator.canShare({files:[f]})){
+      try { await navigator.share({files:[f]}); return; }
+      catch(e){ if (e && e.name === "AbortError") throw Object.assign(new Error("cancelado"), {code:"declined"}); }
+    }
+  }
+  const blob = new Blob([data], {type});
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = filename;
   document.body.appendChild(a); a.click();
@@ -2377,7 +2718,7 @@ function movimento(){
   MOV.vista = vista; MOV.dados = dados;
   moverIndicador(nova);
   const nums = lerNumeros(main, vista), ok = movOk();
-  if (ok && nova) entradaTela(main);
+  if (ok && nova && !ehBoot(main.firstElementChild)) entradaTela(main); // a tela de carregamento tem entrada própria
   if (ok && nova && vista === "auth") animarRecibo(main.querySelector(".recibo"));
   if (ok && (nova || mudou)){ contarNumeros(nums, nova); crescerBarras(main); }
   if (ok && !nova && !mudou) novoNoCarrinho(main);
@@ -2523,15 +2864,15 @@ function render(){
     renderChrome();
     const fora = !!(S.auth && S.auth.estado !== "dentro");
     document.body.classList.toggle("sem-nav", fora || !!S.onb);
-    if (S.auth && S.auth.estado === "carregando"){ main.innerHTML = loadingView(); renderSalvo(); return; }
-    if (fora){ main.innerHTML = viewEntrar(); renderSalvo(); return; }
-    if (S.onb){ main.innerHTML = viewOnb(); renderSalvo(); return; }
-    if (precisaPasta()){ main.innerHTML = viewPasta(); renderSalvo(); return; }
-    main.innerHTML = (VIEWS[S.tab] || VIEWS.painel)();
+    if (S.auth && S.auth.estado === "carregando"){ pintarMain(main, loadingView()); renderSalvo(); return; }
+    if (fora){ pintarMain(main, viewEntrar()); renderSalvo(); return; }
+    if (S.onb){ pintarMain(main, viewOnb()); renderSalvo(); return; }
+    if (precisaPasta()){ pintarMain(main, viewPasta()); renderSalvo(); return; }
+    pintarMain(main, (VIEWS[S.tab] || VIEWS.painel)());
     if (S.tab === "painel") drawChart();
   } catch(e){
     try { console.error(e); } catch(_){}
-    main.innerHTML = viewErro(e);
+    pintarMain(main, viewErro(e));
     return;
   }
   if (fid){
@@ -2555,6 +2896,7 @@ function banners(){
   if (TESTE) return `<div class="banner teste"><p><b>Modo de teste${S.conta ? ` · ${esc(S.conta.email)}` : ""}.</b> Tudo aqui fica só neste navegador, separado dos seus dados de verdade. Nada é gravado no ${ARQ}.</p><button class="btn sm" data-act="teste-recomecar">Recomeçar</button><button class="btn sm" data-act="sair">Sair</button></div>`;
   if (S.mode === "nuvem" && S.nuvem && S.nuvem.estado === "conflito") return `<div class="banner warn"><p><b>Seus dados foram alterados em outro aparelho.</b> Para não apagar nada, o que você fez aqui depois disso não foi salvo. Recarregue para ver a versão mais nova. Se quiser guardar o que está nesta tela, baixe uma cópia antes.</p><button class="btn sm" data-act="backup">${ICON.dl}Baixar cópia</button><button class="btn sm" data-act="recarregar">Recarregar</button></div>`;
   let h = "";
+  if (S.mode === "nuvem" && S.semRede) h += `<div class="banner warn" role="status"><p><b>Sem internet.</b> O que você fizer é enviado quando a conexão voltar.</p></div>`;
   if (S.mode === "arquivo" && S.pasta.status === "erro") h += `<div class="banner warn"><p><b>Não consegui salvar na pasta ${esc(S.pasta.nome)}.</b> ${S.pasta.erro === "permissao" ? "O navegador tirou a permissão." : "O arquivo pode estar aberto em outro programa ou a pasta foi movida."} Por enquanto os dados estão guardados no navegador.</p><button class="btn sm" data-act="pasta-tentar">Tentar de novo</button><button class="btn sm" data-act="pasta-escolher">Escolher pasta</button></div>`;
   if (S.mode === "arquivo" && !FS_OK) h += navigator.brave
     ? `<div class="banner warn"><p><b>O Brave vem com a gravação em arquivo desligada.</b> Para ligar, copie o endereço <span class="mono">brave://flags/#file-system-access-api</span>, cole na barra do Brave, mude a opção para <b>Enabled</b> e toque em <b>Relaunch</b>. Depois abra o Balcão de novo. Até lá, os dados ficam só no navegador.</p><button class="btn sm" data-act="copiar-flag">Copiar endereço</button></div>`
@@ -2564,17 +2906,135 @@ function banners(){
     const dias = S.backupEm ? daysBetween(S.backupEm, today()) : null;
     if (dias === null || dias >= 7) h += `<div class="banner info"><p><b>${dias === null ? "Você ainda não fez backup." : "Último backup há " + diasTxt(dias) + "."}</b> Os dados ficam salvos neste navegador. Se ele for limpo ou o computador der problema, o backup é o que salva.</p><button class="btn sm" data-act="backup">${ICON.dl}Fazer backup</button></div>`;
   }
+  if (S.mode === "nuvem" && S.tab === "painel") h += lembreteCopia() + conviteApp();
   if (S.mode === "local") h += `<div class="banner warn"><p><b>Modo de teste.</b> Este site precisa ser aberto pelo link do Claude, com sua conta, para salvar os dados. O que você fizer aqui será perdido ao fechar.</p></div>`;
   if (S.revoked) h += `<div class="banner warn"><p>Seu acesso a este site mudou. Recarregue a página.</p></div>`;
   else if (!S.canWrite && S.mode==="db") h += `<div class="banner warn"><p>Você está vendo este site no modo leitura. Só quem tem permissão de edição pode registrar vendas e mudar o estoque.</p></div>`;
   return h;
 }
+/* No plano grátis do Supabase não há cópia automática: de 7 em 7 dias o Painel lembra de baixar uma.
+   A data da última cópia vai junto com os dados (vale para todos os aparelhos); "Lembrar depois" vale 3 dias, só neste aparelho. */
+const DIAS_COPIA = 7;
+const chaveAdiarCopia = () => "balcao.copia.adiada." + (S.conta ? S.conta.id : "");
+function lembreteCopia(){
+  if (!S.conta || !S.canDownload || !(S.produtos.length || S.vendas.length || S.desps.length)) return "";
+  const dias = S.backupEm ? daysBetween(S.backupEm, today()) : null;
+  if (dias !== null && dias < DIAS_COPIA) return "";
+  const adiada = lsGet(chaveAdiarCopia());
+  if (adiada && adiada > today()) return "";
+  return `<div class="banner info"><p><b>${dias === null ? "Você ainda não baixou nenhuma cópia dos seus dados." : `Sua última cópia dos dados foi há ${diasTxt(dias)}.`}</b> Eles ficam salvos na nuvem, mas lá as versões antigas só ficam guardadas por alguns dias. Se algo for apagado por engano, é a sua cópia que salva. Guarde o arquivo no computador ou no Google Drive.</p><button class="btn sm" data-act="backup">${ICON.dl}Baixar cópia</button><button class="btn sm" data-act="copia-depois">Lembrar depois</button></div>`;
+}
+
+/* ---------- ícone na tela do celular (o Balcão aberto como app) ---------- */
+const NO_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const COMO_APP = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+const NO_CELULAR = () => NO_IOS || !!(window.matchMedia && matchMedia("(pointer: coarse)").matches);
+let PEDIDO_APP = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); PEDIDO_APP = e; schedule(); });
+window.addEventListener("appinstalled", () => { PEDIDO_APP = null; lsSet("balcao.app.convite", "instalado"); toast("Pronto. Agora o Balcão abre pelo ícone na tela inicial."); schedule(); });
+async function instalarApp(){
+  const p = PEDIDO_APP; if (!p) return;
+  PEDIDO_APP = null;
+  try { await p.prompt(); const r = await p.userChoice; if (r && r.outcome === "accepted") lsSet("balcao.app.convite", "instalado"); } catch(e){}
+  render();
+}
+const podeInstalar = () => S.mode === "nuvem" && !COMO_APP() && (!!PEDIDO_APP || NO_IOS);
+const PASSOS_IPHONE = `<ol class="app-passos"><li>Abra o Balcão no <b>Safari</b>.</li><li>Toque em <b>Compartilhar</b> (o quadrado com uma seta para cima; em alguns iPhones ele fica no menu <b>•••</b>).</li><li>Toque em <b>Adicionar à Tela de Início</b> e depois em <b>Adicionar</b>.</li></ol>`;
+function conviteApp(){
+  if (!podeInstalar() || !NO_CELULAR() || lsGet("balcao.app.convite")) return "";
+  return `<div class="banner info"><p><b>Coloque o Balcão na tela inicial.</b> ${NO_IOS ? "No Safari, toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>. Ele passa a abrir como um app, sem o navegador." : "Ele passa a abrir como um app, sem o navegador e sem digitar o endereço."}</p>${PEDIDO_APP ? `<button class="btn sm" data-act="instalar-app">Instalar</button>` : ""}<button class="btn sm" data-act="app-dispensar">${NO_IOS ? "Entendi" : "Agora não"}</button></div>`;
+}
+function appSecao(){
+  if (S.mode !== "nuvem" || COMO_APP()) return "";
+  const passos = NO_IOS
+    ? `${PASSOS_IPHONE}<p class="note">Na primeira vez que abrir pelo ícone, entre com seu e-mail e senha: no iPhone, o app tem um login separado do Safari.</p>`
+    : PEDIDO_APP ? `<div class="settings-actions"><button class="btn primary" data-act="instalar-app">Instalar o Balcão</button></div>`
+    : `<ol class="app-passos"><li>No Android, abra o Balcão no <b>Chrome</b>, toque no menu <b>⋮</b> e depois em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</li><li>No iPhone, use o <b>Safari</b>: <b>Compartilhar</b> › <b>Adicionar à Tela de Início</b>.</li><li>No computador, no Chrome ou no Edge, clique no ícone de instalar no fim da barra de endereço.</li></ol>`;
+  return `<section class="panel" id="aj-app">
+      <div class="panel-head"><h2 class="label">Ícone na tela do celular</h2></div>
+      <p class="note" style="margin-bottom:12px">Coloque o Balcão na tela inicial e abra como um app, sem o navegador e sem digitar o endereço. Os dados são os mesmos da sua conta.</p>
+      ${passos}
+    </section>`;
+}
+
 function exemploBanner(){
   if (!temExemplos()) return "";
   return `<div class="banner info"><p><b>Estes são dados de exemplo</b> para você ver o site funcionando. Quando quiser começar com os seus itens de verdade, apague os exemplos.</p>
     <button class="btn sm" data-act="apagar-exemplos" ${S.canWrite?"":"disabled"}>Apagar exemplos</button></div>`;
 }
-function loadingView(){ return `<div class="loading">Abrindo o balcão…</div>`; }
+/* ---------- tela de carregamento (ver o CSS "tela de carregamento") ----------
+   A mesma tela fica de pé enquanto o Balcão abre: os renders seguintes só trocam a etapa, sem recomeçar a entrada.
+   Quando a página fica pronta, ela entra por baixo e a tela de carregamento some por cima, sem esperar nada. */
+const BOOT_ETAPA = "Abrindo o Balcão…";
+const BOOT_MARCA = `<span class="boot-logo boot-in" aria-hidden="true"><svg viewBox="0 1 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="boot-tag" d="M3 12V4h8l10 10-8 8z"/><circle class="boot-furo" cx="7.5" cy="8.5" r="1.4" fill="currentColor" stroke="none"/></svg></span><span class="boot-nome boot-in" aria-hidden="true"><span>Balcão</span></span><span class="boot-barra boot-in" aria-hidden="true"><i></i></span>`;
+function loadingView(){
+  const t = esc(S.etapa || BOOT_ETAPA);
+  return `<div class="loading" role="status" aria-live="polite">${BOOT_MARCA}<p class="boot-etapa boot-in" data-txt="${t}">${t}</p></div>`;
+}
+const ehBoot = el => !!(el && el.classList && el.classList.contains("loading"));
+function pintarMain(main, html){
+  const ant = main.firstElementChild, eraBoot = ehBoot(ant), vemBoot = html.startsWith('<div class="loading');
+  if (eraBoot && vemBoot){ etapaBoot(S.etapa || BOOT_ETAPA); return; }
+  main.innerHTML = html;
+  if (eraBoot){ S.etapa = ""; bootSair(ant); }
+  else if (vemBoot) bootEntrar(main.firstElementChild);
+}
+function etapaBoot(txt){
+  // a etapa troca com um passo curto: a antiga sai para cima, a nova chega de baixo
+  S.etapa = txt;
+  const el = document.querySelector("#main > .loading .boot-etapa");
+  if (!el || el.dataset.txt === txt) return;
+  el.dataset.txt = txt;
+  if (!movOk() || document.documentElement.classList.contains("boot-js")){ el.textContent = txt; return; }
+  gsap.killTweensOf(el);
+  gsap.timeline()
+    .to(el, {opacity:0, y:-5, duration:.14, ease:"power1.in", onComplete:() => { el.textContent = txt; }})
+    .fromTo(el, {y:5, opacity:0}, {y:0, opacity:1, duration:.26, ease:"power3.out", clearProps:"transform,opacity"});
+}
+function bootEntrar(el){
+  if (!ehBoot(el) || el.dataset.entrou) return;
+  el.dataset.entrou = "1";
+  setTimeout(() => bootLento(el), 8000);
+  const raiz = document.documentElement;
+  if (!movOk()){ raiz.classList.remove("boot-js"); return; }
+  raiz.classList.remove("boot-js");
+  const tag = el.querySelector(".boot-tag"), len = tag && tag.getTotalLength ? Math.ceil(tag.getTotalLength()) : 0;
+  const tl = gsap.timeline({defaults:{ease:"power4.out"}});
+  tl.from(el.querySelector(".boot-logo"), {scale:.86, opacity:0, duration:.7, clearProps:"transform,opacity"}, 0);
+  if (len) tl.fromTo(tag, {strokeDasharray:len, strokeDashoffset:len}, {strokeDashoffset:0, duration:.8, ease:"power2.inOut", clearProps:"strokeDasharray,strokeDashoffset"}, .12);
+  tl.from(el.querySelector(".boot-furo"), {scale:0, transformOrigin:"50% 50%", duration:.36, ease:"power3.out", clearProps:"transform"}, .78)
+    .from(el.querySelector(".boot-nome span"), {yPercent:115, duration:.72, clearProps:"transform"}, .2)
+    .from(el.querySelectorAll(".boot-barra, .boot-etapa"), {y:6, opacity:0, duration:.5, stagger:.07, ease:"power3.out", clearProps:"transform,opacity"}, .44);
+}
+function bootEsperarGsap(){
+  // A primeira tela já vem no HTML. O GSAP carrega à parte: espera por ele até ~0,55s da abertura;
+  // depois disso a tela aparece pelo CSS e fica parada (sem entrada), para não piscar.
+  const el = document.querySelector("#main > .loading"); if (!el) return;
+  const tique = () => {
+    if (!el.isConnected || el.dataset.entrou) return;
+    if (window.gsap || (RM && RM.matches) || performance.now() > 550) return bootEntrar(el);
+    setTimeout(tique, 25);
+  };
+  tique();
+}
+function bootLento(el){
+  if (!el.isConnected || !ehBoot(el) || el.querySelector(".boot-lento")) return;
+  el.insertAdjacentHTML("beforeend", `<p class="boot-lento">Está demorando mais que o normal. Confira se a internet está funcionando.</p>`);
+  if (movOk()) gsap.from(el.querySelector(".boot-lento"), {y:6, opacity:0, duration:.45, ease:"power3.out", clearProps:"transform,opacity"});
+}
+function bootSair(el){
+  // vira uma cópia muda por cima da página nova e some; sem GSAP, some na hora
+  el.removeAttribute("role"); el.removeAttribute("aria-live"); el.setAttribute("aria-hidden", "true"); el.inert = true;
+  document.documentElement.classList.remove("boot-js");
+  if (!movOk() || !el.dataset.entrou) return; // ainda nem tinha aparecido: sai sem animação
+  el.style.pointerEvents = "none";
+  document.body.appendChild(el);
+  const partes = el.querySelectorAll(".boot-logo, .boot-nome, .boot-barra, .boot-etapa, .boot-lento");
+  gsap.killTweensOf([...partes, ...el.querySelectorAll(".boot-tag, .boot-furo, .boot-nome span")]);
+  gsap.timeline({onComplete:() => el.remove()})
+    .to(partes, {y:-10, opacity:0, duration:.26, ease:"power2.in", stagger:.025}, 0)
+    .to(el, {opacity:0, duration:.34, ease:"power1.out"}, .1);
+}
 function chips(list, cur, act, nums){
   return `<div class="chips" role="group">${list.map(([k,l]) => `<button class="chip" data-act="${act}" data-v="${k}" aria-pressed="${cur===k}">${l}${nums && nums[k] != null ? `<span class="chip-n">${num(nums[k])}</span>` : ""}</button>`).join("")}</div>`;
 }
@@ -3525,29 +3985,39 @@ function openDespesa(id, pre){
   openModal(sheet(d ? esc(d.nome) : "Nova despesa", corpo, rodape, "f-desp", 'style="max-width:560px"'), "dp-nome");
   const f = $("#f-desp"); f.dataset.id = d ? d.id : ""; f.dataset.n = String(pre.adicionadas || 0);
   syncPagamento();
+  if (d) abrirJanela("desp", d);
+}
+// a despesa como o formulário está agora, no formato salvo (sem conferir: isso fica para salvarDespesa)
+function dadosDespForm(dev){
+  const doc = {nome:$("#dp-nome").value.trim(), valor:round2(parseNum($("#dp-valor").value)), data:$("#dp-data").value, obs:$("#dp-obs").value.trim(), pagamento:lerPagamento()};
+  if (!dev){ const qRaw = $("#dp-qtd").value.trim(), qn = parseQtd(qRaw); doc.tipo = "outra"; doc.qtd = qRaw ? qn : ""; doc.unidade = $("#dp-un").value.trim(); }
+  return doc;
 }
 async function salvarDespesa(form, outro){
   if (salvando) return;
-  const id = form.dataset.id, d0 = id ? despById(id) : null;
+  const id = form.dataset.id, J = janelaDe("desp", id), atual = id ? despById(id) : null, d0 = atual || (J && J.visto) || null;
   const err = $("#dp-err");
   const fail = (msg, el) => { err.textContent = msg; err.hidden = false; if (el){ el.setAttribute("aria-invalid","true"); el.focus(); } };
   form.querySelectorAll("[aria-invalid]").forEach(e => e.removeAttribute("aria-invalid"));
-  const nome = $("#dp-nome").value.trim(), valor = parseNum($("#dp-valor").value), data = $("#dp-data").value, obs = $("#dp-obs").value.trim();
+  const nome = $("#dp-nome").value.trim(), valor = parseNum($("#dp-valor").value), data = $("#dp-data").value;
   if (!nome) return fail("Diga o que foi, como Caixas 20x15.", $("#dp-nome"));
   if (!Number.isFinite(valor) || valor <= 0) return fail("Informe quanto pagou, como 24,90.", $("#dp-valor"));
   if (!isIso(data) || data > today()) return fail("Escolha a data da despesa.", $("#dp-data"));
-  const doc = {nome, valor:round2(valor), data, obs, pagamento:lerPagamento()};
-  if (!(d0 && tipoDesp(d0) === "devolucao")){
+  const dev = !!(d0 && tipoDesp(d0) === "devolucao");
+  if (!dev){
     const qRaw = $("#dp-qtd").value.trim(), qn = parseQtd(qRaw);
     if (qRaw && (!Number.isFinite(qn) || qn <= 0)) return fail("A quantidade precisa ser um número, como 1000. Ou deixe em branco.", $("#dp-qtd"));
-    doc.tipo = "outra"; doc.qtd = qRaw ? qn : ""; doc.unidade = $("#dp-un").value.trim();
   }
+  const doc = dadosDespForm(dev);
   if (doc.pagamento){ const {venc, ...lembrar} = doc.pagamento; lsSet("balcao.pg.desp", JSON.stringify(lembrar)); }
   salvando = true;
   form.querySelectorAll("button").forEach(b => b.disabled = true);
   try {
     if (d0){
-      await store.update("despesas", d0.id, {...doc, atualizadoEm:Date.now()});
+      // só vai o que a pessoa mudou nesta janela; se a despesa foi excluída em outro aparelho, ela volta
+      const mud = J ? mudancasJanela(J, doc) : {...doc};
+      if (atual){ if (Object.keys(mud).length) await store.update("despesas", d0.id, {...mud, atualizadoEm:Date.now()}); }
+      else await store.update("despesas", d0.id, {...d0, ...doc, atualizadoEm:Date.now()});
       toast("Despesa atualizada"); closeModal();
     } else {
       await store.add("despesas", {...doc, ts:Date.now()});
@@ -4092,7 +4562,18 @@ function openEditVenda(id){
   openModal(sheet(`Editar venda de ${fmtDia(v.data)}`, corpo, rodape, "f-editv"), "ev-data");
   $("#f-editv").dataset.id = id;
   refreshEdit();
+  abrirJanela("venda", v);
 }
+// a venda como o formulário está agora, no formato salvo. ref é a venda como estava ao abrir a janela:
+// as linhas do formulário são as dela, e o que sai ou volta do estoque é contado a partir dela
+function dadosEditForm(ref){
+  const c = calcEdit(ref);
+  return {c, d:{data:c.data, canal:c.canal.id, canalNome:c.canal.nome, cliente:$("#ev-cliente").value.trim(),
+    itens:c.itens.map(({okQtd, okPreco, delta, disponivel, ...i}) => i),
+    subtotal:c.subtotal, desconto:c.desconto, total:c.total, custo:c.custo, taxas:c.taxas, outros:c.outros, lucro:c.lucro}};
+}
+// os valores da venda dependem uns dos outros: se um mudou, vão todos juntos para a conta fechar
+const DINHEIRO_VENDA = ["canal", "canalNome", "itens", "subtotal", "desconto", "total", "custo", "taxas", "outros", "lucro"];
 function calcEdit(v){
   const canal = canalById($("#ev-canal").value) || {id:v.canal, nome:v.canalNome || "—", pct:0, fixa:0, fixaAte:0};
   const itens = (v.itens || []).map((i,k) => {
@@ -4117,7 +4598,7 @@ function calcEdit(v){
 }
 function refreshEdit(){
   const f = $("#f-editv"); if (!f) return;
-  const v = S.vendas.find(x => x.id === f.dataset.id); if (!v) return;
+  const J = janelaDe("venda", f.dataset.id), v = J ? J.copia : S.vendas.find(x => x.id === f.dataset.id); if (!v) return;
   const c = calcEdit(v);
   c.itens.forEach((i,k) => {
     const t = document.getElementById("ev-t-"+k); if (t) t.textContent = brl(i.qtd*i.preco);
@@ -4132,23 +4613,25 @@ function refreshEdit(){
   $("#ev-ok").disabled = !c.valid || !S.canWrite;
 }
 async function salvarEdit(form){
-  const v = S.vendas.find(x => x.id === form.dataset.id); if (!v) return;
-  const c = calcEdit(v), err = $("#ev-err");
+  const id = form.dataset.id, J = janelaDe("venda", id), atual = S.vendas.find(x => x.id === id);
+  const v = J ? J.copia : atual; if (!v) return;
+  const {c, d} = dadosEditForm(v), err = $("#ev-err");
   if (!c.valid){ err.textContent = "Confira a data, as quantidades e os preços."; err.hidden = false; return; }
+  // só vai o que a pessoa mudou nesta janela; o que o outro aparelho mudou enquanto ela estava aberta continua
+  const mud = J ? mudancasJanela(J, d) : {...d};
+  if (J && DINHEIRO_VENDA.some(k => k in mud)) for (const k of DINHEIRO_VENDA) mud[k] = d[k];
+  const movida = c.data !== (J ? J.visto : v).data;
   form.querySelectorAll("button").forEach(b => b.disabled = true);
   try {
-    await store.update("vendas", v.id, {
-      data:c.data, canal:c.canal.id, canalNome:c.canal.nome, cliente:$("#ev-cliente").value.trim(),
-      itens:c.itens.map(({okQtd, okPreco, delta, disponivel, ...i}) => i),
-      subtotal:c.subtotal, desconto:c.desconto, total:c.total, custo:c.custo, taxas:c.taxas, outros:c.outros, lucro:c.lucro, editadaEm:Date.now()
-    });
+    if (atual){ if (Object.keys(mud).length) await store.update("vendas", id, {...mud, editadaEm:Date.now()}); }
+    else await store.update("vendas", id, {...J.visto, ...d, editadaEm:Date.now()});  // excluída em outro aparelho: volta
     for (const i of c.itens){
       if (i.avulso || !i.delta) continue;
       const p = prodById(i.pid);
       if (p) await store.update("produtos", p.id, {estoque: qtdDe(p) - i.delta});
     }
     closeModal();
-    toast(c.data !== v.data ? `Venda movida para ${fmtDia(c.data)}` : "Venda atualizada");
+    toast(movida ? `Venda movida para ${fmtDia(c.data)}` : "Venda atualizada");
   } catch(e){ form.querySelectorAll("button").forEach(b => b.disabled = false); writeError(e); }
 }
 
@@ -4280,10 +4763,12 @@ function viewAjustes(){
         <div class="field"><label for="ts-2">Repita a senha</label><input type="password" id="ts-2" autocomplete="new-password"></div>
         <div class="row" style="grid-column:1/-1"><button type="submit" class="btn primary">Salvar senha</button><button type="button" class="btn" data-act="trocar-senha">Cancelar</button></div></form>` : ""}
     </section>` : ""}
-    <section class="panel">
+    ${appSecao()}
+    <section class="panel" id="aj-importar">
       <div class="panel-head"><h2 class="label">Importar planilha</h2></div>
       <p class="note" style="margin-bottom:12px">Para trazer vendas, despesas ou estoque de uma planilha do Excel ou do Google Planilhas (.xlsx ou .csv). Você confere tudo antes de importar.${S.mode === "arquivo" || S.mode === "nuvem" ? " Para trazer um arquivo do Balcão, use <b>Restaurar de um arquivo</b>, mais abaixo." : ""}</p>
       <button class="btn" data-act="importar-excel">Importar planilha do Excel</button>
+      ${importacoesHtml()}
     </section>
     <section class="panel" id="aj-metas-sec">
       <div class="panel-head"><h2 class="label">Metas do mês</h2><span class="small muted">opcional</span></div>
@@ -4422,7 +4907,7 @@ async function salvarAjustes(){
   const metas = metasDoRascunho(aj); if (!metas) return;
   try {
     const cartoes = (aj.cartoes||[]).map(c => ({id:c.id||("k"+uid()), nome:String(c.nome||"").trim(), fecha:diaOk(parseNum(c.fecha)), vence:diaOk(parseNum(c.vence))})).filter(c => c.nome);
-    await store.setConfig({loja:String(aj.loja||"").trim(), canais, cartoes, prazoDev: Number.isFinite(pz) && pz >= 0 ? pz : 7, metas, tema:S.config.tema});
+    await store.setConfig({...S.config, loja:String(aj.loja||"").trim(), canais, cartoes, prazoDev: Number.isFinite(pz) && pz >= 0 ? pz : 7, metas, tema:S.config.tema});
     S.ajDirty = false; S.ajMetasDirty = false; S.aj = null;
     toast("Ajustes salvos");
   } catch(e){ writeError(e); }
@@ -4447,6 +4932,82 @@ async function apagarExemplos(){
   } catch(e){ writeError(e); }
 }
 
+/* ---------- desfazer uma importação de planilha ----------
+   Cada importação marca o que trouxe com o mesmo "lote". Desfazer apaga as vendas, despesas e itens desse lote.
+   Um item que já teve venda ou devolução registrada depois fica, para não estragar essas contas.
+   As importações feitas antes do lote existir formam um grupo só ("antigas"). */
+const LOTE_ANTIGO = "antigas";
+const loteDe = x => x && x.importado === "planilha" ? (x.lote || LOTE_ANTIGO) : null;
+function importacoesFeitas(){
+  const reg = S.config.importacoes || [], por = new Map();
+  const grupo = id => { if (!por.has(id)) por.set(id, {id, info:reg.find(r => r.id === id) || null, vendas:[], desps:[], produtos:[]}); return por.get(id); };
+  for (const v of S.vendas){ const l = loteDe(v); if (l) grupo(l).vendas.push(v); }
+  for (const d of S.desps){ const l = loteDe(d); if (l) grupo(l).desps.push(d); }
+  for (const p of S.produtos){ const l = loteDe(p); if (l) grupo(l).produtos.push(p); }
+  const usados = new Set();
+  for (const v of S.vendas) for (const i of (v.itens || [])) if (i.pid) usados.add(i.pid);
+  for (const d of S.devs) if (d.pid) usados.add(d.pid);
+  return [...por.values()].filter(g => !(g.info && g.info.desfeitaEm)).map(g => {
+    const saem = g.produtos.filter(p => !usados.has(p.id)), ficam = g.produtos.filter(p => usados.has(p.id));
+    // canais que a importação criou e que ninguém mais usa depois de desfazer
+    const saiV = new Set(g.vendas.map(v => v.id)), saiP = new Set(saem.map(p => p.id));
+    const emUso = new Set([...S.vendas.filter(v => !saiV.has(v.id)).map(v => v.canal), ...S.produtos.filter(p => !saiP.has(p.id)).flatMap(p => Array.isArray(p.anuncios) ? p.anuncios : [])]);
+    let canais = g.info ? S.config.canais.filter(c => g.info.canais.includes(c.id) && !emUso.has(c.id)) : [];
+    if (canais.length >= S.config.canais.length) canais = [];
+    return {...g, saem, ficam, canais};
+  }).filter(g => g.vendas.length + g.desps.length + g.saem.length > 0)
+    .sort((a, b) => String(b.info ? b.info.em : "").localeCompare(String(a.info ? a.info.em : "")));
+}
+function importacoesHtml(){
+  const gs = importacoesFeitas(); if (!gs.length) return "";
+  const dis = S.canWrite ? "" : "disabled";
+  const linha = g => {
+    const em = g.info && g.info.em ? new Date(g.info.em) : null;
+    const quando = em && !isNaN(em) ? `${fmtData(isoDate(em))} às ${fmtHora(em.getTime())}` : "";
+    const nome = g.info ? esc(g.info.arquivo || "Planilha") : "Importações antigas";
+    const o = [];
+    if (!g.info) o.push("Feitas antes de dar para desfazer uma por uma: desfazer apaga tudo o que veio delas.");
+    if (g.ficam.length) o.push(`${num(g.ficam.length)} ${g.ficam.length === 1 ? "item fica" : "itens ficam"} no Estoque porque já ${g.ficam.length === 1 ? "teve" : "tiveram"} venda ou devolução depois.`);
+    if (g.canais.length) o.push(`${g.canais.length === 1 ? "Sai também o canal" : "Saem também os canais"} ${g.canais.map(c => `<b>${esc(c.nome)}</b>`).join(", ")}, ${g.canais.length === 1 ? "criado" : "criados"} por ela.`);
+    return `<div class="imp-row"><div class="imp-txt"><b>${nome}</b><span class="small muted">${quando ? quando + " · " : ""}${xlRotulo({produtos:g.saem, vendas:g.vendas, despesas:g.desps})}</span>${o.length ? `<span class="small muted">${o.join(" ")}</span>` : ""}</div>
+      <button class="btn sm danger" data-act="desfazer-imp" data-id="${esc(g.id)}" ${dis}>Desfazer</button></div>`;
+  };
+  return `<h3 class="conf-h imp-h">Planilhas importadas</h3><div class="imp-lista">${gs.map(linha).join("")}</div>
+    <p class="note" style="margin-top:10px">Desfazer apaga só o que veio daquela planilha. O que você cadastrou direto no Balcão continua.</p>`;
+}
+async function desfazerImportacao(id){
+  if (!S.canWrite) return;
+  const g = importacoesFeitas().find(x => x.id === id); if (!g) return;
+  if (ajT){ clearTimeout(ajT); ajT = null; await salvarAjustesAuto(false); }
+  const sai = {vendas:new Set(g.vendas.map(v => v.id)), desps:new Set(g.desps.map(d => d.id)), produtos:new Set(g.saem.map(p => p.id))};
+  const movs = S.movs.filter(m => sai.produtos.has(m.pid));
+  const saemCanais = new Set(g.canais.map(c => c.id));
+  const reg = (S.config.importacoes || []).filter(r => r.id !== id);
+  reg.push({...(g.info || {id, em:"", arquivo:"", canais:[]}), desfeitaEm:new Date().toISOString()});
+  const cfg = {...S.config, canais:S.config.canais.filter(c => !saemCanais.has(c.id)), importacoes:reg};
+  const rot = xlRotulo({produtos:g.saem, vendas:g.vendas, despesas:g.desps});
+  try {
+    if (DB){
+      const alvos = [...[...sai.vendas].map(i => ["vendas", i]), ...[...sai.desps].map(i => ["despesas", i]), ...movs.map(m => ["movimentos", m.id]), ...[...sai.produtos].map(i => ["produtos", i])];
+      if (alvos.length > 30) toast(`Apagando ${num(alvos.length)} registros…`);
+      for (let i = 0; i < alvos.length; i += 6) await Promise.all(alvos.slice(i, i + 6).map(([c, x]) => store.remove(c, x)));
+      await store.setConfig(cfg);
+    } else {
+      S.vendas = S.vendas.filter(v => !sai.vendas.has(v.id));
+      S.desps = S.desps.filter(d => !sai.desps.has(d.id));
+      S.produtos = S.produtos.filter(p => !sai.produtos.has(p.id));
+      S.movs = S.movs.filter(m => !sai.produtos.has(m.pid));
+      S.config = normConfig(cfg);
+      persistLocal();
+    }
+    if (S.aj && saemCanais.size) S.aj.canais = S.aj.canais.filter(c => !saemCanais.has(c.id));
+    if (S.venda) S.venda.itens = S.venda.itens.filter(it => it.avulso || prodById(it.pid));
+    if (S.openSale && sai.vendas.has(S.openSale)) S.openSale = null;
+    render();
+    toast(`Importação desfeita (${rot}).`);
+  } catch(e){ writeError(e); render(); }
+}
+
 /* ===================== backup ===================== */
 function backupJson(){
   return JSON.stringify({app:"balcao", versao:1, exportadoEm:new Date().toISOString(), config:S.config,
@@ -4456,7 +5017,7 @@ async function fazerBackup(){
   if (!DL){ toast("Este visualizador não permite baixar arquivos.", true); return; }
   try {
     await DL.save({filename:(TESTE ? "balcao-teste-" : "balcao-backup-") + today() + ".json", data:backupJson()});
-    if (S.mode === "arquivo" || S.mode === "nuvem"){ S.backupEm = today(); if (S.mode === "arquivo") persistLocal(); render(); }
+    if (S.mode === "arquivo" || S.mode === "nuvem"){ S.backupEm = today(); persistLocal(); render(); }
     toast("Backup salvo");
   } catch(e){
     if (e && e.code === "declined") return;
@@ -4494,7 +5055,7 @@ function backupSecao(){
     const r = S.restore;
     return `<section class="panel">
       <div class="panel-head"><h2 class="label">Onde ficam seus dados</h2><span class="small muted">${S.nuvem && S.nuvem.em ? "salvo às " + fmtHora(S.nuvem.em) : ""}</span></div>
-      <p class="note" style="margin-bottom:12px">Na nuvem, na sua conta <b>${esc(S.conta ? S.conta.email : "")}</b>. Cada alteração é salva em poucos segundos e aparece em qualquer aparelho em que você entrar. Baixe uma cópia de vez em quando para guardar no computador.</p>
+      <p class="note" style="margin-bottom:12px">Na nuvem, na sua conta <b>${esc(S.conta ? S.conta.email : "")}</b>. Cada alteração é salva em poucos segundos e aparece em qualquer aparelho em que você entrar. A nuvem não guarda versões antigas: baixe uma cópia de vez em quando para guardar no computador ou no Google Drive. ${S.backupEm ? `Última cópia baixada em <b>${fmtData(S.backupEm)}</b>.` : "Você ainda não baixou nenhuma cópia."}</p>
       <div class="settings-actions">
         <button class="btn" data-act="backup">${ICON.dl}Baixar uma cópia</button>
         <label class="btn" for="bk-file">Restaurar de um arquivo</label><input type="file" id="bk-file" accept=".json,application/json" hidden>
@@ -4621,6 +5182,7 @@ async function exportar(what){
 
 /* ===================== modais ===================== */
 function openModal(html, focusId){
+  JANELA = null;
   const root = $("#modal-root");
   const jaAberto = !!root.querySelector(".overlay");
   root.innerHTML = `<div class="overlay" data-act="overlay">${html}</div>`;
@@ -4630,10 +5192,71 @@ function openModal(html, focusId){
   if (!jaAberto) movAbrirModal(root.firstElementChild);
 }
 function closeModal(){
+  JANELA = null;
   const root = $("#modal-root"), ov = root.querySelector(".overlay");
   if (ov && movOk()) movFecharModal(ov);
   root.innerHTML = "";
   document.body.style.overflow = "";
+}
+/* ---------- janela aberta enquanto chegam mudanças do outro aparelho ----------
+   Ao abrir a edição de um item, venda ou despesa, guarda uma cópia do registro e do formulário.
+   Ao salvar, vai só o que a pessoa mudou nesta janela. Se o registro mudar por fora enquanto ela
+   está aberta, os campos que a pessoa não mexeu são atualizados na própria janela. */
+let JANELA = null;
+const JANELAS = {
+  item: {form:"f-item", nome:"Este item", apagado:"Este item foi excluído em outro aparelho. Se você salvar, ele volta com o que está aqui.",
+    achar: id => prodById(id),
+    campos: p => ({"p-nome":p.nome || "", "p-cat":p.categoria || "", "p-origem":p.origem || "", "p-custo":fmtIn(p.custo), "p-preco":fmtIn(p.preco),
+      "p-qtd":String(qtdDe(p)), "p-sku":p.sku || "", "p-etapa":etapaDe(p), "p-compra":compraDe(p), "p-prev":p.previsao || "", "p-entrada":entradaDe(p), "p-prazo":prazoDe(p) || ""}),
+    ler: () => dadosItemForm(true),
+    depois: () => { syncEtapa(); syncPagamento(); const m = $("#p-margem"); if (m) m.innerHTML = margemPreview($("#p-custo").value, $("#p-preco").value); }},
+  venda: {form:"f-editv", nome:"Esta venda", apagado:"Esta venda foi excluída em outro aparelho. Se você salvar, ela volta com o que está aqui.",
+    achar: id => S.vendas.find(v => v.id === id),
+    campos: v => ({"ev-data":v.data || "", "ev-canal":v.canal || "", "ev-cliente":v.cliente || "", "ev-desc":v.desconto ? fmtIn(v.desconto) : "", "ev-outros":v.outros ? fmtIn(v.outros) : ""}),
+    ler: J => dadosEditForm(J.copia).d,
+    depois: () => refreshEdit()},
+  desp: {form:"f-desp", nome:"Esta despesa", apagado:"Esta despesa foi excluída em outro aparelho. Se você salvar, ela volta com o que está aqui.",
+    achar: id => despById(id),
+    campos: d => ({"dp-nome":d.nome || "", "dp-valor":fmtIn(d.valor), "dp-data":d.data || "", "dp-obs":d.obs || "", "dp-qtd":Number(d.qtd) > 0 ? String(Number(d.qtd)).replace(".", ",") : "", "dp-un":d.unidade || ""}),
+    ler: J => dadosDespForm(tipoDesp(J.copia) === "devolucao"),
+    depois: () => syncPagamento()}
+};
+function abrirJanela(tipo, reg){
+  const T = JANELAS[tipo], J = {tipo, id:reg.id, copia:clonar(reg), visto:clonar(reg), vals:{}};
+  for (const k of Object.keys(T.campos(reg))){ const el = document.getElementById(k); if (el) J.vals[k] = el.value; }
+  J.form0 = T.ler(J);
+  JANELA = J;
+}
+const janelaDe = (tipo, id) => id && JANELA && JANELA.tipo === tipo && JANELA.id === id ? JANELA : null;
+// os campos que a pessoa mudou em relação ao que a janela mostrava
+function mudancasJanela(J, agora){ const o = {}; for (const k of Object.keys(agora)) if (!igual(agora[k], J.form0[k])) o[k] = agora[k]; return o; }
+function janelaAtualizada(){
+  const J = JANELA; if (!J) return;
+  const T = JANELAS[J.tipo], form = document.getElementById(T.form);
+  if (!form || form.dataset.id !== J.id){ JANELA = null; return; }
+  const atual = T.achar(J.id);
+  if (atual && igual(atual, J.visto)) return;
+  if (atual){
+    const antes = T.ler(J), velho = T.campos(J.visto), novo = T.campos(atual);
+    for (const k of Object.keys(novo)){
+      const el = document.getElementById(k);
+      if (!el || el.value !== J.vals[k] || novo[k] === velho[k]) continue;   // a pessoa mexeu, ou não mudou
+      const ant = el.value; el.value = novo[k];
+      if (el.value !== novo[k]){ el.value = ant; continue; }                 // opção que não existe na lista
+      J.vals[k] = el.value;
+    }
+    J.visto = clonar(atual);
+    T.depois();
+    // o que a atualização trocou passa a contar como "não mexido"
+    const depois = T.ler(J);
+    for (const k of Object.keys(depois)) if (!igual(antes[k], depois[k])) J.form0[k] = depois[k];
+  }
+  let box = form.querySelector(".janela-aviso");
+  if (!box){
+    box = document.createElement("div"); box.className = "preview janela-aviso"; box.setAttribute("role", "status");
+    const corpo = form.querySelector(".sheet-body"); if (corpo) corpo.insertBefore(box, corpo.firstChild);
+  }
+  box.textContent = atual ? `${T.nome} mudou em outro aparelho. Os campos que você não mexeu foram atualizados.` : T.apagado;
 }
 function sheet(titulo, corpo, rodape, formId, extra){
   return `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="m-title" ${extra||""}>
@@ -4714,6 +5337,19 @@ function openItem(id, pre){
   openModal(sheet(p ? esc(p.nome) : "Adicionar compra", corpo, rodape, "f-item"), "p-nome");
   const f = $("#f-item"); f.dataset.id = p ? p.id : ""; f.dataset.n = String(pre.adicionados || 0);
   syncEtapa(); syncPagamento();
+  if (p) abrirJanela("item", p);
+}
+// o item como o formulário está agora, no formato salvo (sem conferir: isso fica para salvarItem)
+function dadosItemForm(editando){
+  const g = s => { const el = $(s); return el ? el.value.trim() : ""; };
+  const etapa = g("#p-etapa") || "anunciado", qRaw = g("#p-qtd");
+  return {nome:g("#p-nome"), sku:g("#p-sku").toUpperCase(), categoria:g("#p-cat"), origem:g("#p-origem"),
+    custo:round2(parseNum(g("#p-custo") || "0")), preco:round2(parseNum(g("#p-preco"))), estoque:qRaw === "" ? 0 : parseNum(qRaw), etapa, compra:g("#p-compra"),
+    previsao: etapa === "a_caminho" || editando ? g("#p-prev") : "",
+    entrada: etapa === "a_caminho" ? "" : g("#p-entrada"),
+    prazoDev: etapa === "a_caminho" ? "" : g("#p-prazo"),
+    anuncios: etapa === "anunciado" ? chipsMarcados($("#p-canais")) : [],
+    pagamento: lerPagamento()};
 }
 function pagamentoCampos(pg, novo, chave){
   const dis = S.canWrite ? "" : "disabled";
@@ -4819,28 +5455,30 @@ async function salvarItem(form, outro){
     if (prazoDev && !isIso(prazoDev)) return fail("O prazo para devolver não é uma data válida.", $("#p-prazo"));
   }
   if (sku && S.produtos.some(x => x.id !== id && String(x.sku||"").toUpperCase() === sku)) return fail("Já existe um item com este SKU.", $("#p-sku"));
-  const data = {nome, sku, categoria, origem, custo:round2(custo), preco:round2(preco), estoque:qtd, etapa, compra,
-    previsao: etapa === "a_caminho" ? previsao : (id ? (prodById(id)||{}).previsao || "" : ""),
-    entrada: etapa === "a_caminho" ? "" : entrada,
-    prazoDev: etapa === "a_caminho" ? "" : prazoDev,
-    anuncios: etapa === "anunciado" ? anuncios : [],
-    pagamento: lerPagamento()};
+  const data = dadosItemForm(!!id);
   if (!id) data.qtdComprada = qtd;
   if (data.pagamento){ const {venc, ...lembrar} = data.pagamento; lsSet("balcao.pg", JSON.stringify(lembrar)); }
-  if (id && data.pagamento && data.pagamento.forma === "credito"){
-    const ant = (prodById(id)||{}).pagamento;
-    if (ant && Array.isArray(ant.antecipacoes) && ant.antecipacoes.length) data.pagamento.antecipacoes = ant.antecipacoes;
-  }
   salvando = true;
   form.querySelectorAll("button").forEach(b => b.disabled = true);
   const ts = Date.now();
   try {
     if (id){
-      const p = prodById(id);
-      const antes = p ? qtdDe(p) : qtd;
-      if (etapa === "anunciado") data.anunciadoEm = (p && p.anunciadoEm) || today();
-      await store.update("produtos", id, {...data, atualizadoEm:ts});
-      if (qtd !== antes) await store.add("movimentos", {ts, data:today(), pid:id, nome, tipo:"ajuste", qtd:qtd-antes, obs:"Quantidade alterada"});
+      const p = prodById(id), J = janelaDe("item", id), ref = p || (J && J.visto) || {};
+      // só vai o que a pessoa mudou nesta janela: o que o outro aparelho mudou enquanto ela estava aberta continua.
+      // O estoque é contador: se a quantidade foi mexida, soma a diferença ao estoque de agora (sem ajuste falso)
+      const mud = J ? mudancasJanela(J, data) : {...data};
+      const delta = J ? ("estoque" in mud ? qtd - J.form0.estoque : 0) : qtd - qtdDe(ref);
+      delete mud.estoque;
+      if (mud.pagamento && mud.pagamento.forma === "credito"){
+        const ant = ref.pagamento;
+        if (ant && Array.isArray(ant.antecipacoes) && ant.antecipacoes.length) mud.pagamento.antecipacoes = ant.antecipacoes;
+      }
+      if (etapa === "anunciado" && !ref.anunciadoEm) mud.anunciadoEm = today();
+      if (p){
+        if (delta) mud.estoque = qtdDe(p) + delta;
+        if (Object.keys(mud).length) await store.update("produtos", id, {...mud, atualizadoEm:ts});
+      } else await store.update("produtos", id, {...ref, ...data, ...mud, estoque:qtd, atualizadoEm:ts});  // excluído em outro aparelho: volta
+      if (delta) await store.add("movimentos", {ts, data:today(), pid:id, nome, tipo:"ajuste", qtd:delta, obs:"Quantidade alterada"});
       toast("Item atualizado");
       closeModal();
     } else {
@@ -5186,8 +5824,14 @@ document.addEventListener("click", (e) => {
     case "apagar-exemplos":
       if (confirmTap(el, "exemplos", "Toque de novo para apagar")) apagarExemplos();
       break;
+    case "desfazer-imp":
+      if (confirmTap(el, "imp" + el.dataset.id, "Toque de novo para apagar")) desfazerImportacao(el.dataset.id);
+      break;
     case "exportar": exportar(el.dataset.what); break;
     case "backup": fazerBackup(); break;
+    case "copia-depois": lsSet(chaveAdiarCopia(), addDays(today(), 3)); render(); break;
+    case "instalar-app": instalarApp(); break;
+    case "app-dispensar": lsSet("balcao.app.convite", "dispensado"); render(); break;
     case "ir-pag": S.tab = "financeiro"; S.fin.sub = "parcelas"; closeModal(); try { history.replaceState(null, "", "#financeiro"); } catch(_){} render(); window.scrollTo({top:0}); break;
     case "fin-sub": S.tab = "financeiro"; S.fin.sub = el.dataset.v; closeModal(); try { history.replaceState(null, "", "#financeiro"); } catch(_){} render(); window.scrollTo({top:0}); break;
     case "fin-mes": S.fin.mes = el.dataset.v; render(); break;
@@ -5425,6 +6069,16 @@ window.addEventListener("beforeunload", (e) => {
   if (ajT){ clearTimeout(ajT); ajT = null; salvarAjustesAuto(false); salvarCache(); }
   if ((S.mode === "arquivo" && DIR && S.pasta.salvando) || (S.mode === "nuvem" && (nuvemPend || nuvemProm))){ if (S.mode === "nuvem") salvarNuvem(); e.preventDefault(); e.returnValue = ""; }
 });
+// sincronização entre aparelhos: busca ao voltar para a aba e a cada minuto; envia na hora ao sair dela
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") enviarJa();
+  else sincronizarNuvem({motivo:"voltou"});
+});
+window.addEventListener("focus", () => sincronizarNuvem({motivo:"foco"}));
+window.addEventListener("pageshow", () => sincronizarNuvem({motivo:"pageshow"}));
+window.addEventListener("pagehide", enviarJa);
+window.addEventListener("online", () => sincronizarNuvem({forcar:true, motivo:"online"}).then(() => { if (nuvemPend && !nuvemProm){ clearTimeout(nuvemT); salvarNuvem(); } }));
+setInterval(() => sincronizarNuvem({motivo:"minuto"}), 60000);
 const VIEWS = {painel:viewPainel, vender:viewVender, estoque:viewEstoque, vendas:viewVendas, analise:viewAnalise, financeiro:viewFinanceiro, pagamentos:viewFinanceiro, ajustes:viewAjustes};
 function goLocal(){
   S.mode = "local";
@@ -5432,15 +6086,21 @@ function goLocal(){
   render();
 }
 async function init(){
+  // o script rodou: a dica para quem abre o arquivo num visualizador sem JavaScript não serve mais
+  document.querySelectorAll("#main .boot-hint").forEach(e => e.remove());
   render();
+  bootEsperarGsap();
   const C = window.claude;
   if ((!C || typeof C.use !== "function") && NUVEM.url && NUVEM.chave && !TESTE){
     S.mode = "nuvem"; S.loaded = {p:true, v:true, m:true, c:true, d:true, e:true};
     DL = {save: baixarArquivo}; S.canDownload = true;
-    AUTH = AuthNuvem; S.auth = {estado:"carregando"}; render();
+    // service worker: deixa o celular instalar o Balcão como app (ver sw.js)
+    if ("serviceWorker" in navigator && location.protocol === "https:" && window.top === window) navigator.serviceWorker.register("sw.js").catch(() => {});
+    AUTH = AuthNuvem; S.auth = {estado:"carregando"}; etapaBoot("Carregando o login…"); render();
     try { await AUTH.iniciar(); }
     catch(e){ S.auth = {estado:"erro", msg:"Não consegui carregar o login. Verifique a internet e tente de novo."}; render(); return; }
     let u = null;
+    etapaBoot("Conferindo o login…");
     try { u = await comPrazo(AUTH.sessao(), 15000, "conferindo o login"); } catch(e){}
     if (AUTH.recuperando){ S.auth = {estado:"fora", tela:"nova-senha"}; render(); return; }
     if (u) await entrouNaConta(u); else { S.auth = {estado:"fora", tela:"entrar"}; render(); }
