@@ -168,10 +168,9 @@ html.side-mini{--side-w:84px}
   }
   .bottom-nav .tab{flex-direction:column;gap:3px;font-size:11px;padding:2px 1px 4px;justify-content:center;min-width:0;min-height:52px;letter-spacing:-.01em;background:transparent}
   .bottom-nav .tab svg{width:52px;height:30px;padding:5px 15px;border-radius:999px;transition:background-color .2s var(--ease),color .2s var(--ease)}
+  /* a página em que a pessoa está fica com o ícone colorido */
   .bottom-nav .tab[aria-current="page"]{color:var(--ink)}
-  .bottom-nav .tab[aria-current="page"] svg{background:var(--sunken)}
-  .bottom-nav .tab[data-tab="vender"] svg{color:var(--accent)}
-  .bottom-nav .tab[data-tab="vender"][aria-current="page"] svg{background:var(--accent);color:var(--accent-ink)}
+  .bottom-nav .tab[aria-current="page"] svg{background:var(--accent);color:var(--accent-ink)}
   main{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
 }
 
@@ -252,6 +251,11 @@ input[aria-invalid="true"]{border-color:var(--bad);box-shadow:0 0 0 3px color-mi
 .suffix>input{padding-right:30px;font-variant-numeric:tabular-nums}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:760px){input[type=text],input[type=email],input[type=password],input[type=date],input[type=search],select{font-size:16px}}
+/* calendário: sem o visual próprio do celular (no iPhone ele centraliza a data, muda a altura e passa da largura) */
+input[type=date]{-webkit-appearance:none;appearance:none;height:42px;min-width:0;max-width:100%;line-height:1.25;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+input[type=date]::-webkit-datetime-edit{padding:0}
+input[type=date]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.7}
 @media (max-width:420px){.grid2{grid-template-columns:1fr}}
 .form-err{margin:0;color:var(--bad);font-size:13.5px;font-weight:600}
 
@@ -568,7 +572,7 @@ h3.imp-h{margin:22px 0 0}
 .salvo.ok::before{background:var(--ok)}
 .salvo.erro{color:var(--bad);font-weight:600}
 .salvo.erro::before{background:var(--bad)}
-@media (max-width:760px){.salvo{max-width:150px}.loja{display:none}}
+@media (max-width:760px){.salvo{max-width:150px}.loja{display:none}.salvo-extra{display:none}}
 .setup{max-width:600px;margin:6vh auto 0;display:grid;gap:14px;justify-items:start}
 .setup h1{font-family:var(--f-display);font-stretch:118%;font-weight:800;font-size:30px;line-height:1.1}
 .setup p{margin:0;max-width:62ch}
@@ -850,9 +854,13 @@ h3.imp-h{margin:22px 0 0}
 .stockbox{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--sunken);border-radius:10px;padding:12px 14px}
 .stockbox .q{font-family:var(--f-display);font-stretch:110%;font-weight:800;font-size:26px;font-variant-numeric:tabular-nums;line-height:1}
 @media (max-width:760px){
-  .overlay{align-items:flex-end;padding:0;padding-top:8vh}
+  /* a janela encosta no pé da tela pela margem automática, não por align-items:flex-end:
+     assim, quando ela é mais alta que a tela, começa no alto e rola, em vez de o topo ficar fora do alcance */
+  .overlay{padding:0;padding-top:8vh;overscroll-behavior:contain}
   .janela-aviso{top:calc(8px - 8vh)}
-  .sheet{border-radius:16px 16px 0 0;max-width:none;padding-bottom:env(safe-area-inset-bottom,0px)}
+  .sheet{margin-top:auto;border-radius:16px 16px 0 0;max-width:none;padding-bottom:env(safe-area-inset-bottom,0px)}
+  .sheet-foot .sp{display:none}
+  .sheet-foot > .btn{flex:1 1 auto}
 }
 
 /* ---------- toast ---------- */
@@ -1861,25 +1869,28 @@ const precisaPasta = () => S.mode === "arquivo" && FS_OK && !S.pularPasta && ["s
 function renderSalvo(){
   renderSalvo1();
   const a = document.getElementById("salvo"), b = document.getElementById("salvo-side");
-  if (a && b){ b.textContent = a.textContent; b.className = a.className; }
+  if (a && b){ b.innerHTML = a.innerHTML; b.className = a.className; b.title = a.title; }
 }
+// No celular a parte .salvo-extra some ("Salvo · 14:32"), para a hora não ser cortada
 function renderSalvo1(){
   const el = document.getElementById("salvo"); if (!el) return;
+  const pinta = (html, cls) => { el.innerHTML = html; el.className = cls; el.title = el.textContent; };
+  const extra = t => `<span class="salvo-extra">${t}</span>`;
   if (S.mode === "nuvem"){
     const n = S.nuvem || {}, dentro = S.auth && S.auth.estado === "dentro";
     const [txt, cls] = !dentro ? ["", "salvo"] : n.estado === "salvando" || n.estado === "pendente" ? ["Salvando…", "salvo"]
-      : n.estado === "erro" ? ["Sem conexão · tentando de novo", "salvo erro"] : n.estado === "conflito" ? ["Não salvou", "salvo erro"]
-      : ["Salvo na nuvem" + (n.em ? " · " + fmtHora(n.em) : ""), "salvo ok"];
-    el.textContent = txt; el.className = cls; return;
+      : n.estado === "erro" ? ["Sem conexão" + extra(" · tentando de novo"), "salvo erro"] : n.estado === "conflito" ? ["Não salvou", "salvo erro"]
+      : ["Salvo" + extra(" na nuvem") + (n.em ? " · " + fmtHora(n.em) : ""), "salvo ok"];
+    pinta(txt, cls); return;
   }
-  if (S.mode !== "arquivo"){ el.textContent = ""; el.className = "salvo"; return; }
+  if (S.mode !== "arquivo"){ pinta("", "salvo"); return; }
   const p = S.pasta;
-  if (TESTE){ el.textContent = "Só neste navegador"; el.className = "salvo teste"; return; }
+  if (TESTE){ pinta("Só neste navegador", "salvo teste"); return; }
   let txt = "Só neste navegador", cls = "salvo";
   if (DIR && p.salvando){ txt = "Salvando…"; }
-  else if (DIR && p.status === "ok"){ txt = `Salvo em ${p.nome}` + (p.salvoEm ? " · " + fmtHora(p.salvoEm) : ""); cls = "salvo ok"; }
+  else if (DIR && p.status === "ok"){ txt = "Salvo" + extra(" em " + esc(p.nome)) + (p.salvoEm ? " · " + fmtHora(p.salvoEm) : ""); cls = "salvo ok"; }
   else if (p.status === "erro"){ txt = "Não salvou na pasta"; cls = "salvo erro"; }
-  el.textContent = txt; el.className = cls;
+  pinta(txt, cls);
 }
 function viewTravado(){
   const n = S.produtos.length, v = S.vendas.length;
@@ -5187,7 +5198,9 @@ function openModal(html, focusId){
   const jaAberto = !!root.querySelector(".overlay");
   root.innerHTML = `<div class="overlay" data-act="overlay">${html}</div>`;
   const first = (focusId && document.getElementById(focusId)) || root.querySelector("input:not([disabled]):not([type=hidden]),select,button.btn.primary");
-  if (first) setTimeout(() => first.focus(), 30);
+  // sem rolar: a janela ainda está subindo (animação) e o navegador rolaria para a posição errada, escondendo o topo
+  // e volta ao alto depois: no campo de data o navegador rola mesmo assim
+  if (first) setTimeout(() => { first.focus({preventScroll:true}); const ov = root.querySelector(".overlay"); if (ov) ov.scrollTop = 0; }, 30);
   document.body.style.overflow = "hidden";
   if (!jaAberto) movAbrirModal(root.firstElementChild);
 }

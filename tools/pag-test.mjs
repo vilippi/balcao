@@ -140,6 +140,57 @@ try {
   ok((await d.texto()).length > 0, "a página abre com o service worker");
   await d.ev(`navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister()))).then(() => true)`);
 
+  // ---------- janelas no celular ----------
+  console.log("\nJanelas no celular");
+  const janela = () => d.ev(`(() => { const ov = document.querySelector(".overlay"), r = document.querySelector(".sheet").getBoundingClientRect();
+    return {topo:Math.round(r.top), base:Math.round(r.bottom), rola:ov.scrollHeight > ov.clientHeight, vh:innerHeight}; })()`);
+  const alcanca = id => d.ev(`(() => { const el = document.getElementById(${JSON.stringify(id)}), r = el.getBoundingClientRect();
+    return r.top >= 0 && r.bottom <= innerHeight && document.elementFromPoint(r.left + 10, r.top + r.height / 2) === el; })()`);
+  await d.aba("painel"); await sleep(200);
+  await d.act("novo-item"); await d.esperar(`!!document.getElementById("f-item")`); await sleep(700);
+  let j = await janela();
+  ok(j.rola && j.topo >= 0, `Nova compra (mais alta que a tela) começa no alto e rola (topo ${j.topo})`);
+  ok(await alcanca("p-nome"), "o nome do item fica visível e dá para tocar");
+  ok(await d.ev(`document.activeElement.id === "p-nome"`), "o cursor já está no nome do item");
+  await d.ev(`document.querySelector(".overlay").scrollTop = 1e6; true`); await sleep(200);
+  ok(await d.ev(`(() => { const b = document.querySelector('#f-item button[type="submit"]').getBoundingClientRect(); return b.bottom <= innerHeight && b.top >= 0; })()`), "rolando até o fim, o botão Adicionar aparece");
+  await d.act("close"); await sleep(400);
+  await d.act("editar", {id:"p1"}); await d.esperar(`!!document.getElementById("f-item")`); await sleep(700);
+  j = await janela(); ok(j.topo >= 0 && await alcanca("p-nome"), `a edição de um item também começa no alto (topo ${j.topo})`);
+  await d.act("close"); await sleep(400);
+  await d.tamanho(390, 1600, true); await sleep(200);
+  await d.act("devolver", {id:"p1"}); await sleep(700);
+  j = await janela(); ok(!j.rola && Math.abs(j.base - j.vh) <= 1, `janela que cabe na tela continua encostada no pé (${j.base} de ${j.vh})`);
+  await d.act("close"); await sleep(400);
+  await d.tamanho(390, 844, true); await sleep(200);
+  await d.aba("vendas"); await sleep(300);
+  await d.act("editar-venda", {id:"v1"}); await sleep(800);
+  j = await janela(); ok(j.topo >= 0 && await alcanca("ev-data"), `Editar venda (começa por uma data) abre no alto (topo ${j.topo})`);
+  await d.act("close"); await sleep(400);
+  await d.tamanho(390, 600, true); await sleep(200);
+  await d.act("cancelar-venda", {id:"v1"}); await sleep(800);
+  j = await janela(); ok(j.topo >= 0, `Cancelada ou devolvida numa tela baixa abre no alto (topo ${j.topo})`);
+  await d.ev(`document.querySelector(".overlay").scrollTop = 1e6; true`); await sleep(200);
+  ok(await d.ev(`(() => { const b = document.querySelector(".sheet-foot").getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight + 1; })()`), "e rolando chega aos botões");
+  await d.act("close"); await sleep(400);
+  await d.tamanho(390, 844, true); await sleep(200);
+
+  console.log("\nBarra de cima e de baixo no celular");
+  // uma mudança de verdade, para a etiqueta ganhar a hora do salvamento
+  await d.act("editar", {id:"p1"}); await d.esperar(`!!document.getElementById("f-item")`);
+  await d.valor("#p-preco", "32,00"); await d.enviar("f-item"); await sleep(2500);
+  for (const larg of [390, 320]){
+    await d.tamanho(larg, 800, true); await sleep(200);
+    const s = await d.ev(`(() => { const e = document.getElementById("salvo"); return {txt:e.innerText, cortado:e.scrollWidth > e.clientWidth}; })()`);
+    ok(/^Salvo · \d\d:\d\d$/.test(s.txt) && !s.cortado, `em ${larg} px a etiqueta mostra a hora inteira ("${s.txt}")`);
+  }
+  await d.tamanho(390, 844, true); await sleep(200);
+  for (const aba of ["painel", "estoque", "vendas"]){
+    await d.aba(aba); await sleep(300);
+    const cor = await d.ev(`[...document.querySelectorAll("#tabs-bottom .tab")].filter(t => getComputedStyle(t.querySelector("svg")).backgroundColor !== "rgba(0, 0, 0, 0)").map(t => t.dataset.tab).join(",")`);
+    ok(cor === aba, `em ${aba}, só o ícone de ${aba} fica colorido (${cor})`);
+  }
+
   // ---------- tela de carregamento ----------
   console.log("\nTela de carregamento");
   const estado = () => d.ev(`(() => { const l = document.querySelector("#main > .loading"); return {boot:!!l, etapa:l ? l.querySelector(".boot-etapa").textContent : "", visivel:l ? getComputedStyle(l.querySelector(".boot-logo")).opacity : "", lento:!!(l && l.querySelector(".boot-lento")), barra:l ? getComputedStyle(l.querySelector(".boot-barra")).display : "", h1:(document.querySelector("#main h1") || {}).textContent || "", sobras:document.querySelectorAll("body > .loading").length}; })()`);
