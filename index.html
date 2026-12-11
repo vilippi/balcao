@@ -30,7 +30,7 @@
    o indicador das abas, as janelas e os avisos. Sem GSAP, ou com "reduzir movimento" ligado, tudo aparece parado. */
 :root{
   --bg:#EDEDEA; --surface:#FBFBFA; --sunken:#E6E6E2; --ink:#15181D; --muted:#5B606B; --faint:#8A8E97; --line:#E1E0DB; --line-2:#CCCBC5; --edge:#FFFFFF;
-  --accent:#2340B0; --accent-soft:#DFE5FA; --accent-ink:#FFFFFF; --brand:#2340B0;
+  --accent:#2340B0; --accent-soft:#DFE5FA; --accent-ink:#FFFFFF; --accent-fill:#1b3289; --brand:#2340B0;
   --tag:#F3D23C; --tag-ink:#2B2300;
   --ok:#1C7646; --ok-bg:#DCF0E3; --warn:#94570A; --warn-bg:#FAEACB; --bad:#B42F28; --bad-bg:#F7DDDA; --on-bad:#FFFFFF;
   --scrim:rgba(12,16,24,.42);
@@ -46,7 +46,7 @@
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0E0F11; --surface:#17181B; --sunken:#1F2024; --ink:#ECEDEF; --muted:#A0A4AC; --faint:#71757E; --line:#2A2B30; --line-2:#3B3D44; --edge:rgba(255,255,255,.05);
-  --accent:#8FA6FF; --accent-soft:#1F2B55; --accent-ink:#0E1217;
+  --accent:#8FA6FF; --accent-soft:#1F2B55; --accent-ink:#0E1217; --accent-fill:#7081c7;
   --tag:#E6C537; --tag-ink:#221B00;
   --ok:#5CC98A; --ok-bg:#14301F; --warn:#E8AD4F; --warn-bg:#36280F; --bad:#F27D72; --bad-bg:#3B1917; --on-bad:#1A0907;
   --scrim:rgba(0,0,0,.62);
@@ -57,7 +57,7 @@
 }}
 :root[data-theme="dark"]{
   --bg:#0E0F11; --surface:#17181B; --sunken:#1F2024; --ink:#ECEDEF; --muted:#A0A4AC; --faint:#71757E; --line:#2A2B30; --line-2:#3B3D44; --edge:rgba(255,255,255,.05);
-  --accent:#8FA6FF; --accent-soft:#1F2B55; --accent-ink:#0E1217;
+  --accent:#8FA6FF; --accent-soft:#1F2B55; --accent-ink:#0E1217; --accent-fill:#7081c7;
   --tag:#E6C537; --tag-ink:#221B00;
   --ok:#5CC98A; --ok-bg:#14301F; --warn:#E8AD4F; --warn-bg:#36280F; --bad:#F27D72; --bad-bg:#3B1917; --on-bad:#1A0907;
   --scrim:rgba(0,0,0,.62);
@@ -98,6 +98,11 @@ h1,h2,h3{text-wrap:balance;margin:0}
 .tema-previa .tab[aria-current="page"]{background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
 .tema-previa .tab[data-tab="vender"][aria-current="page"]{background:var(--accent);color:var(--accent-ink);box-shadow:none}
 @media (max-width:760px){ .wordmark{font-size:18px} .top-row{min-height:58px} }
+/* no celular o topo tem a etiqueta "Salvo · hora" e dois botões (Sugestões e Ajustes): a marca ocupa só a largura dela */
+@media (max-width:760px){ .brand{flex:0 1 auto} .top-row{gap:12px} .top-end{gap:8px} }
+@media (max-width:360px){ .top .wordmark{font-size:16px} .top-end{gap:4px} .top .gear{width:34px;height:34px;flex:none} }
+/* três ícones no topo (Novidades, Sugestões, Ajustes): em 320 px a etiqueta "Salvo · 00:00" ainda cabe inteira */
+@media (max-width:340px){ .top .wordmark{font-size:15px;letter-spacing:.02em} .top-row{gap:6px} .top .salvo{font-size:12px} }
 @media (max-width:1279px){ #hoje-tag{display:none} }
 .data-pill{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px 0 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--ink);font-size:12.5px;font-weight:600;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
 .data-pill svg{width:15px;height:15px;flex:none;color:var(--brand)}
@@ -199,7 +204,24 @@ main{padding-block:32px 56px}
 .btn:hover{border-color:var(--faint);background:color-mix(in srgb,var(--surface) 94%,var(--ink));transition-duration:var(--m-in)}
 .btn svg{width:17px;height:17px;flex:none}
 .btn.primary{background:var(--accent);border-color:transparent;color:var(--accent-ink);box-shadow:0 1px 2px color-mix(in srgb,var(--accent) 40%,transparent),inset 0 1px 0 rgba(255,255,255,.16)}
-.btn.primary:hover{background:color-mix(in srgb,var(--accent) 86%,var(--ink));border-color:transparent}
+.btn.primary:hover{background:var(--accent);border-color:transparent}
+/* preenchimento "origin" (ver origemBotao no script): um círculo da cor --accent-fill nasce em --ox/--oy e cobre o botão.
+   Fica atrás do texto e do ícone (z-index -1 dentro do isolation do botão). */
+.btn.primary{position:relative;isolation:isolate;overflow:hidden}
+.btn.primary::before{content:"";position:absolute;z-index:-1;left:var(--ox,50%);top:var(--oy,50%);width:var(--d,400px);height:var(--d,400px);margin:calc(var(--d,400px) / -2) 0 0 calc(var(--d,400px) / -2);border-radius:50%;background:var(--accent-fill);transform:scale(0);transition:transform 500ms cubic-bezier(.16,1,.3,1);pointer-events:none}
+@media (hover:hover){.btn.primary:not(:disabled):hover::before{transform:scale(1)}}
+.btn.primary:not(:disabled):focus-visible::before,.btn.primary.toque.cheio::before{transform:scale(1)}
+.btn.primary.toque::before{transition-duration:200ms}
+.btn.primary.toque.cheio::before{transition-duration:250ms}
+@media (prefers-reduced-motion:reduce){.btn.primary::before{transition:none}}
+/* ícone que vira ✓ quando a ação dá certo (venda registrada, compra salva): fade + scale de 150 ms */
+.btn-ic{display:inline-grid;flex:none;width:18px;height:18px}
+.btn-ic > *{grid-area:1/1;display:grid;place-items:center;transition:opacity 150ms ease,transform 150ms cubic-bezier(.2,.8,.2,1)}
+.btn-ic svg{width:18px;height:18px}
+.btn-ic .ic-ok{opacity:0;transform:scale(.5)}
+.btn.ok .btn-ic .ic-a{opacity:0;transform:scale(.5)}
+.btn.ok .btn-ic .ic-ok{opacity:1;transform:scale(1)}
+.btn.primary.ok:disabled{opacity:1}
 .btn.ghost{background:transparent;border-color:transparent;color:var(--accent);padding-inline:8px;box-shadow:none}
 .btn.ghost:hover{background:var(--accent-soft)}
 .btn.danger{color:var(--bad)}
@@ -734,6 +756,159 @@ h3.imp-h{margin:22px 0 0}
 .metas-res{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13.5px}
 .metas-res span{white-space:nowrap}
 .aj-metas{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;max-width:780px;margin-top:12px}
+/* ---------- sugestões: o que recomprar e calculadora de preço ----------
+   No computador, tabelas; no celular (até 760px), cartões. As duas versões vão no HTML e o CSS mostra uma. */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.page-head .sug-secoes{flex:none}
+.sug-filtros{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:16px}
+.sug-filtros select{width:auto;min-width:200px;max-width:100%}
+.sug-como-link{margin-left:auto;font-size:13.5px;font-weight:600;color:var(--accent)}
+/* a cor de cada decisão: bolinha, título do cartão de resumo, porcentagem baixa */
+.c-vale{--cor:var(--ok)} .c-pouco,.c-devagar{--cor:var(--warn)} .c-encalhou{--cor:var(--bad)} .c-historico,.c-acompanhar{--cor:var(--muted)}
+.sug-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--cor,var(--muted))}
+/* resumo: um cartão por decisão, com a contagem; tocar leva à seção */
+.sug-resumo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.sug-res{all:unset;box-sizing:border-box;cursor:pointer;min-width:0;display:flex;flex-direction:column;gap:6px;padding:16px 18px;background:var(--surface);border:1px solid var(--edge);border-radius:var(--r-lg);box-shadow:var(--sh-1);transition:box-shadow var(--m-out) var(--ease),transform 180ms var(--ease)}
+.sug-res:hover{box-shadow:var(--sh-2)}
+.sug-res:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.sug-res:disabled{cursor:default;box-shadow:none;background:color-mix(in srgb,var(--surface) 50%,transparent)}
+.sug-res:disabled .sug-res-n{color:var(--faint)}
+.sug-res-t{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;line-height:1.3;color:var(--cor)}
+.sug-res-n{font-family:var(--f-display);font-stretch:112%;font-weight:800;font-size:28px;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--ink)}
+.sug-res-d{font-size:12.5px;line-height:1.4;color:var(--muted)}
+/* uma seção por decisão: tabela no computador, cartões no celular */
+.sug-sec{margin-bottom:18px;scroll-margin-top:16px}
+.sug-sec-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:8px}
+.sug-sec-head h2{display:flex;align-items:center;gap:9px;margin:0;font-size:16.5px;font-weight:700;letter-spacing:-.005em}
+.sug-sec-head h2:focus{outline:none}
+.sug-sec-head p{margin:0;font-size:13px;color:var(--muted)}
+.sug-tabela .scroll{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.sug-tabela .scroll,.calc-tabela .scroll{position:relative}   /* o .sr-only (absolute) do cabeçalho fica preso na rolagem da tabela */
+.sug-tab thead th{white-space:normal;vertical-align:bottom;line-height:1.25}
+.sug-tab tbody th,.sug-tab tbody td{padding-block:12px;vertical-align:middle}
+.sug-tab tbody th:first-child{font-weight:400;white-space:normal;max-width:none;overflow:visible;min-width:240px;width:36%}
+.sug-tab-encalhou tbody th:first-child{width:30%}
+.sug-nome{font-weight:600;color:var(--ink)}
+.sug-tab .sug-nome,.sug-item .sug-nome{display:block}
+.sug-sub{display:block;margin-top:2px;font-size:12.5px;font-weight:400;line-height:1.4;color:var(--muted)}
+.sug-forte{font-weight:700}
+.sug-baixo{color:var(--warn);font-weight:700}
+.sug-tab .sug-txt{text-align:left;white-space:normal;min-width:260px;line-height:1.45;color:var(--muted)}
+.sug-tab thead .sug-txt{color:var(--muted)}
+.sug-cartoes,.calc-cartoes{display:none}
+.sug-card,.calc-card{background:var(--surface);border:1px solid var(--edge);border-radius:18px;padding:14px 15px;box-shadow:var(--sh-1);display:grid;gap:8px;min-width:0}
+.sug-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.sug-item{min-width:0}
+.sug-fato{margin:0;font-size:13.5px;line-height:1.45;color:var(--muted);font-variant-numeric:tabular-nums}
+.sug-fato b{color:var(--ink)} .sug-fato b.neg{color:var(--bad)}
+.sug-card p.sug-sub{margin:0}
+.sug-novo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:2px;padding:10px 12px;border-radius:12px;background:var(--sunken)}
+.sug-novo-txt{min-width:0}
+.sug-novo-txt b{font-size:16px;font-variant-numeric:tabular-nums}
+.sug-sub.sug-em-linha{display:inline;margin:0 0 0 4px}
+/* no fim, recolhidas: Devagar, Acompanhar e Pouco histórico, uma linha por item */
+.sug-mais{margin-bottom:14px;padding:0;scroll-margin-top:16px}
+.sug-mais summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:24px;padding:16px 22px;cursor:pointer;list-style:none;border-radius:var(--r-lg)}
+.sug-mais summary::-webkit-details-marker{display:none}
+.sug-mais summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:translateY(-2px) rotate(45deg);transition:transform var(--m-out) var(--ease)}
+.sug-mais[open] summary::after{transform:translateY(2px) rotate(225deg)}
+.sug-mais summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.sug-mais-t{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:15px;color:var(--ink)}
+.sug-mais-sub{font-size:13px;color:var(--muted)}
+.sug-mais-sub::before{content:"· "}
+.sug-lista{list-style:none;margin:0;padding:0 22px 14px}
+.sug-lista li{padding:10px 0;border-top:1px solid var(--line);font-size:13.5px;line-height:1.45;color:var(--muted);font-variant-numeric:tabular-nums}
+.sug-como{margin:8px 0 0;font-size:13.5px;color:var(--muted);scroll-margin-top:16px}
+.sug-como summary{cursor:pointer;font-weight:600;color:var(--accent);padding:4px 0;width:max-content}
+.sug-como-txt{max-width:78ch;padding:6px 0 0}
+.sug-como-txt p,.sug-como-txt ol{margin:0 0 8px}
+.sug-como-txt ol{padding-left:20px}
+.sug-como-txt b{color:var(--ink)}
+.calc-ent{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;max-width:1000px;margin-top:6px}
+.calc-alvo{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.calc-alvo .seg{flex:none}
+.calc-alvo .money,.calc-alvo .suffix{flex:1;min-width:110px}
+.calc-fretes-h{margin:18px 0 8px}
+.calc-fretes{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+#calc-res{margin-top:18px}
+.calc-vazio{margin:0;color:var(--muted);font-size:14px}
+.calc-tab td:first-child{font-weight:600}
+.calc-fonte{display:block;font-size:12px;font-weight:400;color:var(--muted)}
+.calc-tab .calc-nao{text-align:left;white-space:normal;color:var(--muted)}
+.calc-card-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.calc-card-top b:last-child{font-size:18px;font-variant-numeric:tabular-nums}
+.calc-card p{margin:0;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+/* ---------- Novidades: bolinha no ícone, a tela e o rodapé com a versão ---------- */
+.tem-novo{position:relative}
+.icon-btn.tem-novo::after{content:"";position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--bg)}
+.side-item.tem-novo .side-ic{position:relative}
+.side-item.tem-novo .side-ic::after{content:"";position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--brand)}
+.nov{max-width:720px}
+/* cada versão é um <details>: o cabeçalho inteiro (título, data e resumo) abre e fecha; nada anima a altura */
+.nov-versao.panel{padding:0}
+.nov-sum{display:flex;align-items:flex-start;gap:16px;padding:20px 22px;cursor:pointer;list-style:none;border-radius:var(--r-lg)}
+.nov-sum::-webkit-details-marker{display:none}
+.nov-sum:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.nov-versao[open] > .nov-sum{padding-bottom:4px}
+.nov-sum-txt{flex:1;min-width:0;display:grid;gap:6px}
+.nov-tit{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px}
+.nov-tit h2{margin:0;font-size:17px;font-weight:700;letter-spacing:-.005em}
+.nov-data{font-weight:500;color:var(--muted)}
+.nov-nova{font-size:13px;font-weight:700;color:var(--accent)}
+.nov-resumo{font-size:14.5px;line-height:1.55;color:var(--muted);max-width:52ch;text-wrap:balance}
+.nov-chev{flex:none;display:grid;place-items:center;width:34px;height:34px;margin-top:-4px;border-radius:50%;border:1px solid var(--line-2);color:var(--muted);transition:background-color var(--m-out) var(--ease),border-color var(--m-out) var(--ease),color var(--m-out) var(--ease),transform 120ms var(--ease)}
+.nov-chev svg{width:16px;height:16px;transform:rotate(90deg);transition:transform 200ms var(--ease)}
+.nov-versao[open] .nov-chev svg{transform:rotate(-90deg)}
+.nov-sum:hover .nov-chev{border-color:var(--faint);background:color-mix(in srgb,var(--surface) 94%,var(--ink));color:var(--ink);transition-duration:var(--m-in)}
+.nov-sum:active .nov-chev{transform:scale(.92)}
+.nov-lista{list-style:none;margin:0;padding:6px 22px 20px}
+.nov-item{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px 14px;align-items:baseline;padding:16px 0;border-top:1px solid var(--line)}
+.nov-item:last-child{padding-bottom:2px}
+.nov-item.sem-tipo{grid-template-columns:minmax(0,1fr)}
+.nov-tipo{justify-self:start;font-size:13px;font-weight:600;line-height:1.45;color:var(--muted);border:1px solid var(--line-2);border-radius:999px;padding:1px 10px;white-space:nowrap}
+.nov-corpo{min-width:0;display:grid;gap:8px;justify-items:start}
+.nov-titulo{margin:0;font-size:15.5px;font-weight:700;line-height:1.35;letter-spacing:-.003em}
+.nov-corpo p{margin:0;font-size:14.5px;line-height:1.6;max-width:52ch;text-wrap:pretty}
+.nov-corpo .nov-onde{font-size:13.5px;line-height:1.5;color:var(--muted)}
+.nov-onde span{font-weight:600;color:var(--ink)}
+.nov-acao{margin-top:4px}
+.aj-versao{margin:24px 0 4px;font-size:13px;color:var(--muted);text-align:center}
+.nov + .aj-versao{max-width:720px}   /* centrado na coluna das versões, não na página */
+@media (prefers-reduced-motion:reduce){ .nov-chev,.nov-chev svg{transition:none} }
+@media (max-width:760px){ .nov-sum{padding:16px;gap:12px} .nov-lista{padding:4px 16px 16px} }
+@media (max-width:520px){ .nov-item{grid-template-columns:minmax(0,1fr);gap:8px} .nov-acao .btn{min-height:44px}
+  .nov-data{display:block;margin-top:2px;font-size:15px} .nov-sep{display:none} }
+@media (max-width:760px){
+  .page-head .sug-secoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  .sug-secoes button{min-height:40px;padding-inline:8px}
+  .sug-resumo{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
+  .sug-res{padding:12px 14px;gap:4px;justify-content:space-between}   /* título em duas linhas não desalinha o número */
+  .sug-res-d{display:none}
+  .sug-res-n{font-size:24px}
+  .sug-sec.panel{background:none;border:0;border-radius:0;box-shadow:none;padding:0}
+  .sug-sec,.sug-mais,.sug-como{scroll-margin-top:76px}
+  .sug-sec-head{margin-bottom:10px}
+  .sug-tabela,.calc-tabela{display:none}
+  .sug-cartoes,.calc-cartoes{display:grid;gap:10px}
+  .sug-filtros select{flex:1 1 100%}
+  .sug-como-link{display:none}
+  .sug-card .btn{min-height:44px}
+  .sug-mais summary{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:2px;padding:14px 16px}
+  .sug-mais summary::after{grid-column:2;grid-row:1 / span 2;align-self:center;margin-left:0}
+  .sug-mais-sub{grid-column:1;padding-left:17px}   /* embaixo do título, alinhada ao texto (depois da bolinha) */
+  .sug-mais-sub::before{content:none}
+  .sug-lista{padding:0 16px 12px}
+}
+/* na janela do item: "Para 15%: Mercado Livre R$ … · Shopee R$ …"; tocar num valor preenche o preço */
+.sug-linha{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.sug-linha:empty{display:none}
+.sug-linha button{border:0;border-radius:999px;padding:5px 10px;min-height:30px;background:var(--accent-soft);color:var(--ink);font-size:12.5px;cursor:pointer;font-variant-numeric:tabular-nums;transition:background-color var(--m-out) var(--ease)}
+.sug-linha button b{color:var(--accent)}
+.sug-linha button:hover{background:color-mix(in srgb,var(--accent-soft) 80%,var(--accent))}
+.sug-linha .sug-fonte{flex-basis:100%;font-size:12px}
+/* em Vender: aviso discreto quando o lucro fica abaixo do mínimo */
+.abaixo-min{display:flex;align-items:center;gap:7px;margin:8px 0 0;font-size:12.5px;font-weight:600;color:var(--warn)}
+.abaixo-min::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:currentColor}
 /* ---------- conferir os dados ---------- */
 .conf-bloco{margin-top:6px}
 .conf-bloco + .conf-bloco{margin-top:14px}
@@ -744,7 +919,7 @@ h3.imp-h{margin:22px 0 0}
 .fx-row.conf-row{grid-template-columns:minmax(0,1fr) 0 auto}
 @media (max-width:520px){.fx-row.conf-row{grid-template-columns:minmax(0,1fr) auto}.conf-unif{grid-column:1/-1;justify-content:flex-start}}
 /* ---------- entrar, primeira entrada e cores ---------- */
-.sem-nav .top .tabs,.sem-nav .bottom-nav,.sem-nav #btn-ajustes{display:none!important}
+.sem-nav .top .tabs,.sem-nav .bottom-nav,.sem-nav #btn-ajustes,.sem-nav #btn-sugestoes,.sem-nav #btn-novidades{display:none!important}
 .sem-nav main{padding-bottom:32px}
 .auth{min-height:calc(100vh - 140px);display:grid;place-items:center;padding:24px 0}
 .auth-vitrine{display:none}
@@ -863,6 +1038,13 @@ h3.imp-h{margin:22px 0 0}
   .sheet-foot > .btn{flex:1 1 auto}
 }
 
+/* ---------- comemorações (confete da meta batida) ----------
+   A camada fica por cima de tudo e não recebe toques; as partículas só mexem em transform e opacity. */
+.festa{position:fixed;inset:0;z-index:90;pointer-events:none;overflow:hidden}
+.festa > i{position:absolute;left:0;top:0;border-radius:1.5px;will-change:transform,opacity}
+.festa > i.o{border-radius:50%}
+@media (prefers-reduced-motion:reduce){.festa{display:none}}
+
 /* ---------- toast ---------- */
 .toasts{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:80;display:grid;gap:8px;width:max-content;max-width:calc(100vw - 32px)}
 @media (max-width:1100px){.toasts{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
@@ -887,12 +1069,13 @@ html:not(.gsap) .toast{animation:tin .18s ease-out}
   .btn:not(:disabled):not(.ghost):hover{transform:translateY(-1px)}
   .btn:not(:disabled):not(.ghost):hover:not(.primary){box-shadow:var(--sh-2)}
   .btn.primary:not(:disabled):hover{box-shadow:0 6px 16px -6px color-mix(in srgb,var(--accent) 65%,transparent),inset 0 1px 0 rgba(255,255,255,.16)}
-  .onb-op:hover,.tema-cor:hover{transform:translateY(-2px);box-shadow:var(--sh-2)}
+  .onb-op:hover,.tema-cor:hover,.sug-res:not(:disabled):hover{transform:translateY(-2px);box-shadow:var(--sh-2)}
   .onb-op,.tema-cor{transition:transform 180ms var(--ease),box-shadow 180ms var(--ease),border-color var(--m-out) var(--ease)}
 }
 @media (prefers-reduced-motion:no-preference){
   .btn:not(:disabled):active{transform:translateY(1px) scale(.985);transition-duration:var(--m-press)}
   .chip:active,.seg button:active,.tab:active,.icon-btn:active,.stepper button:active{transform:scale(.96);transition:transform var(--m-press) var(--ease)}
+  .sug-res:not(:disabled):active{transform:scale(.98);transition:transform var(--m-press) var(--ease)}
 }
 .cart-line.entrou{border-radius:8px;animation:entrou 1.4s var(--ease)}
 @keyframes entrou{from{background-color:var(--accent-soft);box-shadow:0 0 0 8px var(--accent-soft)}to{background-color:transparent;box-shadow:0 0 0 8px transparent}}
@@ -923,6 +1106,9 @@ html.boot-js .loading .boot-in{opacity:0;animation:bootHint .45s var(--ease) .6s
     <div class="top-end">
       <span class="data-pill" id="hoje-tag"></span>
       <span class="salvo" id="salvo" role="status"></span>
+      <!-- no celular e no tablet, Sugestões fica aqui ao lado de Ajustes (a barra de baixo já tem 6 seções) -->
+      <button class="icon-btn gear" id="btn-novidades" data-act="tab" data-tab="novidades" aria-label="Novidades" title="Novidades"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 3.5 12.3 8.7 17.5 10.5 12.3 12.3 10.5 17.5 8.7 12.3 3.5 10.5 8.7 8.7z"/><path d="M18 14.5 18.8 16.7 21 17.5 18.8 18.3 18 20.5 17.2 18.3 15 17.5 17.2 16.7z"/></svg></button>
+      <button class="icon-btn gear" id="btn-sugestoes" data-act="tab" data-tab="sugestoes" aria-label="Sugestões" title="Sugestões"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.7 10.7c.8.7 1.2 1.4 1.2 2.3v.5h5V16c0-.9.4-1.6 1.2-2.3A6 6 0 0 0 12 3z"/></svg></button>
       <button class="icon-btn gear" id="btn-ajustes" data-act="tab" data-tab="ajustes" aria-label="Ajustes" title="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></button>
     </div>
   </div>
@@ -1002,6 +1188,8 @@ function lsGet(k){ try { return localStorage.getItem(lsKey(k)); } catch(e){ retu
 function lsSet(k,v){ try { localStorage.setItem(lsKey(k),v); } catch(e){} }
 
 const SV = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+// ícone de botão que vira ✓ quando a ação dá certo (classe ok no botão)
+const icBotao = ic => `<span class="btn-ic" aria-hidden="true"><span class="ic-a">${ic}</span><span class="ic-ok">${ICON.ok}</span></span>`;
 const ICON = {
   painel:`<svg ${SV}><path d="M3 20h18M6 20v-7M11 20V5M16 20v-10M21 20V9"/></svg>`,
   vender:`<svg ${SV}><path d="M3 4h2.2l2.3 10.6a1 1 0 0 0 1 .8h9.1a1 1 0 0 0 1-.8L20.5 8H6.1"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg>`,
@@ -1011,9 +1199,13 @@ const ICON = {
   pagamentos:`<svg ${SV}><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6.5 15h4"/></svg>`,
   financeiro:`<svg ${SV}><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="3.5" y="8" width="17" height="11.5" rx="2"/><path d="M15.5 13.75h2"/></svg>`,
   analise:`<svg ${SV}><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>`,
+  sugestoes:`<svg ${SV}><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.7 10.7c.8.7 1.2 1.4 1.2 2.3v.5h5V16c0-.9.4-1.6 1.2-2.3A6 6 0 0 0 12 3z"/></svg>`,
+  novidades:`<svg ${SV}><path d="M10.5 3.5 12.3 8.7 17.5 10.5 12.3 12.3 10.5 17.5 8.7 12.3 3.5 10.5 8.7 8.7z"/><path d="M18 14.5 18.8 16.7 21 17.5 18.8 18.3 18 20.5 17.2 18.3 15 17.5 17.2 16.7z"/></svg>`,
   prev:`<svg ${SV} stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg>`,
   next:`<svg ${SV} stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>`,
   plus:`<svg ${SV} stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>`,
+  dolar:`<svg ${SV} stroke-width="2"><path d="M12 2.5v19M16.5 6H10a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6H6.5"/></svg>`,
+  ok:`<svg ${SV} stroke-width="2.4"><path d="M20 6.5 9.5 17 4 11.5"/></svg>`,
   x:`<svg ${SV} stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>`,
   edit:`<svg ${SV}><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>`,
   dl:`<svg ${SV}><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M4 20h16"/></svg>`,
@@ -1025,6 +1217,66 @@ const ICON = {
 };
 
 const TABS = [["painel","Painel"],["vender","Vender"],["estoque","Estoque"],["vendas","Vendas"],["analise","Análise"],["financeiro","Financeiro"]];
+// no menu lateral (computador), Sugestões vem depois de Análise; no celular ela fica no topo, ao lado de Ajustes
+const TABS_SIDE = TABS.flatMap(t => t[0] === "analise" ? [t, ["sugestoes","Sugestões"]] : [t]);
+/* ---------- Novidades ----------
+   Toda mudança que o usuário percebe ganha uma linha aqui no mesmo commit, escrita para quem usa, com o benefício primeiro.
+   A versão mais nova vem primeiro; VERSAO é a dela. Cada versão tem um resumo de uma ou duas frases.
+   Item: {tipo:"Novo"|"Melhorou"|"Corrigido", titulo, texto, onde?, acao?:{rotulo, aba, sec?}}. No texto, uma linha em branco
+   ("\n\n") começa outro parágrafo; "onde" aparece depois de "Onde fica:"; acao abre uma aba (sec: a seção dela, em Sugestões).
+   O que a conta já viu fica na config (novidadesVistas, vale para todos os aparelhos); o cartão do Painel fechado, em novidadesCartao. */
+const NOVIDADES = [
+  {versao:"1.2", data:"2026-12-11", resumo:"Essa versão é sobre ganhar mais em cada venda. O Balcão agora olha o seu histórico e te ajuda a decidir o que recomprar e por quanto vender.", itens:[
+    {tipo:"Novo", titulo:"Sugestões: o que vale recomprar",
+      texto:"Tem um menu novo, o Sugestões. Ele olha tudo o que você já vendeu e separa seus produtos em grupos: o que vale recomprar (esgotou rápido e deu um bom lucro), o que vende rápido mas lucra pouco e o que encalhou. Para o que vende, você vê quanto lucrou por unidade e em quantos dias esgotou; para o que encalhou, o que aconteceu com ele. É o empurrão que faltava para repetir o que dá certo e parar de comprar o que fica parado.\n\nQuanto mais vendas registradas, melhores as sugestões. Item com menos de 2 vendas fica em \"Pouco histórico\" até ter dados suficientes.",
+      onde:"no menu, em Sugestões (no celular, no ícone de lâmpada lá em cima).",
+      acao:{rotulo:"Abrir Sugestões", aba:"sugestoes", sec:"recomprar"}},
+    {tipo:"Novo", titulo:"Calculadora de preço",
+      texto:"Antes de anunciar, diga quanto você quer lucrar (por exemplo, 15% da venda) e o Balcão mostra por quanto vender em cada canal, já descontando a taxa e o frete. Se você escolher um produto que já vendeu, a conta usa a taxa e o frete que você realmente pagou nele, que nem sempre batem com a taxa padrão. No Mercado Livre, por exemplo, a comissão muda de uma categoria para outra.",
+      onde:"Sugestões › Calculadora de preço. E na tela do item: depois de preencher quanto pagou, aparece logo abaixo do preço de venda o preço para chegar ao seu lucro mínimo em cada canal. Toque num deles para usar.",
+      acao:{rotulo:"Abrir calculadora", aba:"sugestoes", sec:"calculadora"}},
+    {tipo:"Novo", titulo:"Lucro mínimo",
+      texto:"Você define o lucro que considera aceitável (começa em 15% da venda). Ele separa, nas Sugestões, o que lucra bem do que lucra pouco. E na hora de vender, se o preço deixar o lucro abaixo desse mínimo, o Balcão avisa antes de você fechar a venda, para dar tempo de ajustar.",
+      onde:"Ajustes."},
+    {tipo:"Melhorou", titulo:"Confirmação ao vender e comprar",
+      texto:"Ao registrar uma venda ou uma compra, o botão mostra um ✓ por um instante. Parece pouco, mas acaba com aquela dúvida de \"será que salvou?\". E quando você bate uma meta do mês, o Balcão comemora junto."}
+  ]},
+  {versao:"1.1", data:"2026-12-11", resumo:"Essa versão é para você usar o Balcão de qualquer lugar, sem medo de perder nada.", itens:[
+    {tipo:"Novo", titulo:"Celular e computador ao mesmo tempo",
+      texto:"Agora dá para deixar o Balcão aberto no computador e registrar vendas pelo celular, ou o contrário. Quando você volta para a tela, ela já mostra o que foi feito no outro aparelho, sem precisar recarregar; é quando aparece o aviso \"Chegaram mudanças do outro aparelho\". Se os dois mexerem ao mesmo tempo, o Balcão junta tudo: duas vendas do mesmo item, uma em cada aparelho, baixam duas unidades do estoque.\n\nSe o último item for vendido nos dois aparelhos, o estoque fica em −1 e o Balcão avisa para você conferir."},
+    {tipo:"Novo", titulo:"A internet caiu? Continue vendendo",
+      texto:"Se a conexão cair com o Balcão aberto, continue usando normalmente. O que você fizer fica guardado no aparelho (no lugar de \"Salvo\", aparece \"Sem conexão\") e é enviado sozinho quando a conexão voltar. Mesmo que você feche o app antes disso, na próxima vez que abrir ele envia o que ficou pendente.\n\nSó não dá para abrir o Balcão do zero sem internet."},
+    {tipo:"Novo", titulo:"Esqueci minha senha",
+      texto:"Na tela de entrar, toque em \"Esqueci minha senha\" e digite seu e-mail. Chega um link para você criar uma senha nova. Pode levar alguns minutos, então olhe também o spam e a aba Promoções. O link vale uma vez só: se já tiver usado ou se demorar demais, é só pedir outro.\n\nSabe a senha atual e só quer trocar? Ajustes › Sua conta › Trocar senha."},
+    {tipo:"Novo", titulo:"Desfazer importação de planilha",
+      texto:"Importou a planilha errada, ou a mesma duas vezes? Agora aparece a lista do que você importou, com data e hora. Toque em Desfazer e só o que veio daquela planilha é apagado; o resto fica como está. Itens daquela planilha que você já vendeu depois continuam, para não bagunçar suas vendas.",
+      onde:"Ajustes › Importar planilha."},
+    {tipo:"Novo", titulo:"Balcão na tela do celular",
+      texto:"Dá para instalar o Balcão e abrir como um app, com ícone próprio e sem a barra do navegador. No Android: no Chrome, toque nos três pontinhos › Instalar app (ou Adicionar à tela inicial). No iPhone: no Safari, toque em Compartilhar › Adicionar à Tela de Início.\n\nNo iPhone, o app pede seu login uma vez. Se você já tinha instalado e o ícone continua o antigo, remova e adicione de novo."},
+    {tipo:"Novo", titulo:"Lembrete de cópia de segurança",
+      texto:"Seus dados ficam guardados na nuvem, mas é bom ter uma cópia sua também. A cada 7 dias sem baixar, o Painel lembra você. Toque em Baixar cópia e guarde o arquivo no computador ou no Google Drive. Se um dia precisar, ele traz tudo de volta. \"Lembrar depois\" adia o lembrete por 3 dias.",
+      onde:"o lembrete aparece no Painel; para restaurar, Ajustes › Restaurar de um arquivo."}
+  ]},
+  {versao:"1.0", data:"2026-12-09", resumo:"O começo do Balcão na nuvem.", itens:[
+    {titulo:"Sua conta, seus dados na nuvem",
+      texto:"Entre com e-mail e senha em qualquer aparelho e encontre tudo do jeito que deixou. Cada pessoa só enxerga a própria loja."},
+    {titulo:"Do seu jeito",
+      texto:"Escolha a cor do sistema e o modo claro ou escuro.",
+      onde:"Ajustes › Cores do sistema."},
+    {titulo:"Começar sem digitar tudo de novo",
+      texto:"Traga os dados de outro Balcão (arquivo .json) ou de uma planilha do Excel ou do Google Planilhas. O Balcão mostra o que encontrou antes de importar, e você confere tudo antes.",
+      onde:"na primeira entrada. Depois, a planilha vai por Ajustes › Importar planilha, e o arquivo de outro Balcão por Ajustes › Restaurar de um arquivo, que troca tudo o que está na conta."}
+  ]}
+];
+const VERSAO = NOVIDADES[0].versao;
+const VISTA_ANTIGA = "1.1";   // contas de antes das Novidades: já usavam a 1.1
+const versaoOk = v => typeof v === "string" && /^\d+(\.\d+)*$/.test(v) ? v : "";
+function cmpVersao(a, b){
+  const x = String(a || "0").split(".").map(Number), y = String(b || "0").split(".").map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++){ const d = (x[i] || 0) - (y[i] || 0); if (d) return d < 0 ? -1 : 1; }
+  return 0;
+}
+const maiorVersao = (a, b) => cmpVersao(versaoOk(a), versaoOk(b)) >= 0 ? versaoOk(a) : versaoOk(b);
 const PERIODOS = [["hoje","Hoje"],["7d","7 dias"],["mes","Este mês"],["mesant","Mês passado"],["90d","90 dias"],["ano","Este ano"]];
 const PARADO = 60;        // dias anunciado sem vender para pedir atenção
 const REEMB_ALERTA = 10;  // dias esperando reembolso para pedir atenção
@@ -1053,7 +1305,11 @@ function normConfig(d){
   // planilhas importadas: quando, de qual arquivo e que canais cada uma criou (para poder desfazer)
   const importacoes = (Array.isArray(d.importacoes) ? d.importacoes : []).filter(i => i && typeof i.id === "string").slice(-60)
     .map(i => ({id:i.id, em:String(i.em||""), arquivo:String(i.arquivo||""), canais:(Array.isArray(i.canais) ? i.canais : []).map(String), ...(i.desfeitaEm ? {desfeitaEm:String(i.desfeitaEm)} : {})}));
-  return {loja:String(d.loja||""), canais, cartoes, prazoDev: Number.isFinite(pz) && pz >= 0 && d.prazoDev !== "" && d.prazoDev != null ? Math.floor(pz) : 7, metas, tema:normTema(d.tema), importacoes};
+  // lucro mínimo desejado, em % da venda (Sugestões e o aviso de Vender)
+  const lm = Number(d.lucroMin);
+  const lucroMin = d.lucroMin != null && d.lucroMin !== "" && Number.isFinite(lm) && lm >= 0 && lm < 100 ? Math.round(lm*10)/10 : 15;
+  return {loja:String(d.loja||""), canais, cartoes, prazoDev: Number.isFinite(pz) && pz >= 0 && d.prazoDev !== "" && d.prazoDev != null ? Math.floor(pz) : 7, metas, tema:normTema(d.tema), importacoes, lucroMin,
+    novidadesVistas:versaoOk(d.novidadesVistas), novidadesCartao:versaoOk(d.novidadesCartao)};
 }
 /* ---------- cores do sistema ---------- */
 const CORES = [
@@ -1075,13 +1331,23 @@ const hexRgb = h => [1,3,5].map(i => parseInt(h.slice(i, i+2), 16));
 const misturar = (a, b, t) => "#" + hexRgb(a).map((v, i) => Math.round(v + (hexRgb(b)[i] - v)*t).toString(16).padStart(2, "0")).join("");
 const luminancia = h => { const c = hexRgb(h).map(v => v/255).map(v => v <= .03928 ? v/12.92 : ((v + .055)/1.055) ** 2.4); return .2126*c[0] + .7152*c[1] + .0722*c[2]; };
 const contraste = (a, b) => { const x = luminancia(a), y = luminancia(b); return (Math.max(x, y) + .05)/(Math.min(x, y) + .05); };
+// preenchimento dos botões de destaque: um tom mais escuro da cor, o mais escuro (até 22% de preto) que ainda deixa
+// o texto do botão com contraste de pelo menos 4,5. No claro o texto é branco e escurecer só ajuda; no escuro o texto
+// é quase preto, então o tom para antes de o contraste cair abaixo de 4,5.
+function preenchimento(cor, tinta){
+  for (const k of [.22, .18, .14, .1, .06, .03]){ const f = misturar(cor, "#000000", k); if (contraste(f, tinta) >= 4.5) return f; }
+  return cor;
+}
 function paletaDe(tema){
   const t = normTema(tema);
-  if (t.cor !== "custom") return CORES.find(c => c.id === t.cor);
-  let c = t.hex, dc = t.hex;
-  for (let k = 0; k < 10 && contraste(c, "#ffffff") < 4.5; k++) c = misturar(c, "#000000", .15);
-  for (let k = 0; k < 10 && contraste(dc, "#161b22") < 4.5; k++) dc = misturar(dc, "#ffffff", .2);
-  return {id:"custom", nome:"Outra cor", c, s:misturar(c, "#ffffff", .86), i:"#ffffff", dc, ds:misturar(dc, "#0e1217", .78), di:"#0e1217"};
+  let p = CORES.find(c => c.id === t.cor);
+  if (t.cor === "custom"){
+    let c = t.hex, dc = t.hex;
+    for (let k = 0; k < 10 && contraste(c, "#ffffff") < 4.5; k++) c = misturar(c, "#000000", .15);
+    for (let k = 0; k < 10 && contraste(dc, "#161b22") < 4.5; k++) dc = misturar(dc, "#ffffff", .2);
+    p = {id:"custom", nome:"Outra cor", c, s:misturar(c, "#ffffff", .86), i:"#ffffff", dc, ds:misturar(dc, "#0e1217", .78), di:"#0e1217"};
+  }
+  return {...p, f:preenchimento(p.c, p.i), df:preenchimento(p.dc, p.di)};
 }
 let TEMA_KEY = "", COR_GUARDADA = "";
 function aplicarTema(tema){
@@ -1092,9 +1358,9 @@ function aplicarTema(tema){
   const k = [p.c, p.dc, t.modo, S.mode].join("|"); if (k === TEMA_KEY) return; TEMA_KEY = k;
   let el = document.getElementById("tema-css");
   if (!el){ el = document.createElement("style"); el.id = "tema-css"; document.body.appendChild(el); }
-  el.textContent = `:root{--accent:${p.c};--accent-soft:${p.s};--accent-ink:${p.i};--brand:${p.c}}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--accent:${p.dc};--accent-soft:${p.ds};--accent-ink:${p.di}}}
-:root[data-theme="dark"]{--accent:${p.dc};--accent-soft:${p.ds};--accent-ink:${p.di}}`;
+  el.textContent = `:root{--accent:${p.c};--accent-soft:${p.s};--accent-ink:${p.i};--accent-fill:${p.f};--brand:${p.c}}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--accent:${p.dc};--accent-soft:${p.ds};--accent-ink:${p.di};--accent-fill:${p.df}}}
+:root[data-theme="dark"]{--accent:${p.dc};--accent-soft:${p.ds};--accent-ink:${p.di};--accent-fill:${p.df}}`;
   const r = document.documentElement;
   if (t.modo === "claro") r.setAttribute("data-theme", "light");
   else if (t.modo === "escuro") r.setAttribute("data-theme", "dark");
@@ -1285,6 +1551,7 @@ async function entrouNaConta(u){
   render(); window.scrollTo({top:0});
   if (S.mode === "nuvem" && nuvemPend && !S.onb){ S.nuvem = {estado:"pendente"}; renderSalvo(); salvarNuvem(); }
   avisarNegativos(negativos);
+  aoAbrirPainel(900);   // depois da saída da tela de carregamento
 }
 async function sairDaConta(){
   try { await flushNuvem(); } catch(e){}
@@ -1369,10 +1636,13 @@ function estavel(x){
 }
 const igual = (a, b) => estavel(a) === estavel(b);
 // as coleções da loja no formato salvo (aceita também o do cache: movs, devs, desps)
+// A config passa por normConfig dos três lados: uma chave que o servidor ainda não tem (de uma versão nova do Balcão)
+// e o valor padrão que este aparelho preenche contam como iguais. Sem isso, a junção achava que este aparelho tinha
+// mudado a chave e apagava o que o outro aparelho gravou nela.
 function normDados(d){
   d = d || {};
   return {produtos:listaOk(d.produtos), vendas:listaOk(d.vendas), movimentos:listaOk(d.movimentos || d.movs), devolucoes:listaOk(d.devolucoes || d.devs),
-    despesas:listaOk(d.despesas || d.desps), config:d.config && typeof d.config === "object" ? d.config : null, backupEm:isIso(d.backupEm) ? d.backupEm : null};
+    despesas:listaOk(d.despesas || d.desps), config:d.config && typeof d.config === "object" ? normConfig(d.config) : null, backupEm:isIso(d.backupEm) ? d.backupEm : null};
 }
 const impressaoNuvem = d => estavel(normDados(d));
 // resumo curto de um texto (cyrb53), para guardar a marca de um envio sem guardar o envio inteiro
@@ -1576,13 +1846,15 @@ const S = {
   pasta:{status:"sem", nome:"", salvoEm:null, erro:"", salvando:false}, pularPasta:false,
   pg:{periodo:"mes", aberto:null},
   fin:{sub:"fechamento", mes:"", df:"todas", dq:""},
-  an:{per:"12m", de:"", ate:"", ver:"meses", ord:"fat", sel:-1}
+  an:{per:"12m", de:"", ate:"", ver:"meses", ord:"fat", sel:-1},
+  sug:{sec:"recomprar", per:"12m", cat:""},
+  calc:{modo:"preco", item:"", custo:"", tipo:"pct", pct:null, rs:"", preco:"", fretes:{}}
 };
 (function initTab(){
   let h = (location.hash||"").replace("#","");
   if (h === "produtos") h = "estoque";
   if (h === "pagamentos"){ h = "financeiro"; S.fin.sub = "parcelas"; }
-  if (TABS.some(t => t[0]===h) || h === "ajustes") S.tab = h;
+  if (TABS_SIDE.some(t => t[0]===h) || h === "ajustes" || h === "novidades") S.tab = h;
 })();
 function novaVenda(){
   const last = lsGet("balcao.canal");
@@ -2535,7 +2807,8 @@ async function concluirOnb(d, msg){
   if (d){
     aplicarDados({produtos:d.produtos || [], vendas:d.vendas || [], movimentos:d.movimentos || d.movs, devolucoes:d.devolucoes || d.devs, despesas:d.despesas || d.desps, config:d.config});
   } else { resetDados(); }
-  S.config = {...S.config, tema, loja: loja || S.config.loja || ""};
+  // conta nova (ou dados trazidos agora): já começa com as Novidades desta versão vistas, sem cartão nem bolinha
+  S.config = {...S.config, tema, loja: loja || S.config.loja || "", novidadesVistas:VERSAO, novidadesCartao:VERSAO};
   S.onb = null; S.tab = "painel"; S.venda = novaVenda(); S.backupEm = null;
   try { history.replaceState(null, "", "#painel"); } catch(_){}
   salvarCache();
@@ -2691,6 +2964,144 @@ function subscribe(){
   function resub(k){ try { unsub[k] && unsub[k](); } catch(e){} unsub[k] = subs[k](); }
   for (const k of Object.keys(subs)) unsub[k] = subs[k]();
 }
+
+/* ===================== comemorações (Web Animations API) =====================
+   Confete com a física do canvas-confetti / motion-confetti: cada partícula sai num ângulo, com uma velocidade
+   que cai a cada quadro (decay), desce pela gravidade, gira e balança, e some no fim. A trajetória é calculada
+   antes, quadro a quadro (60 por segundo), e vira keyframes de transform e opacity para element.animate.
+   As partículas ficam numa camada fixa que não recebe toques e saem do DOM quando a animação termina.
+   Com "reduzir movimento" nenhuma partícula nasce: ficam só o ✓ e o aviso.
+   Só roda quando chamado por uma ação (venda, compra, abrir o Painel), nunca de dentro do render(). */
+const FESTA = (() => {
+  const RMF = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null;
+  const pode = () => typeof Element !== "undefined" && typeof Element.prototype.animate === "function" && !(RMF && RMF.matches);
+  let camada = null, vendaAte = 0, vendaT = null, subirT = null;
+  function layer(){
+    if (!camada || !camada.isConnected){
+      camada = document.createElement("div"); camada.className = "festa"; camada.setAttribute("aria-hidden", "true");
+      document.body.appendChild(camada);
+    }
+    return camada;
+  }
+  // tira a partícula do DOM quando a animação termina (ou, se a aba esconder e ela parar, logo depois do tempo dela)
+  function solta(el, anim, ms){
+    let feito = false;
+    const fim = () => { if (feito) return; feito = true; el.remove(); };
+    anim.onfinish = fim; anim.oncancel = fim;
+    setTimeout(fim, ms + 600);
+  }
+  function cores(){
+    const a = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+    return [a || "#2340B0", "#F5B935", "#2FBF71", "#FF6B5E", "#38B6FF", "#FF9F43"];
+  }
+  // o voo de uma partícula, quadro a quadro, com um keyframe a cada 2 quadros
+  function voo(o, ox, oy, w, h){
+    const total = Math.max(2, Math.round(o.duracao * 60 / 1000));
+    const rad = o.angulo * Math.PI / 180, abre = o.abertura * Math.PI / 180;
+    const ang = -rad + (abre / 2 - Math.random() * abre);
+    let vel = o.velocidade * 0.5 + Math.random() * o.velocidade;
+    let x = 0, y = 0, balanco = Math.random() * 10, tilt = (Math.random() * 0.5 + 0.25) * Math.PI;
+    const vBal = Math.min(0.11, Math.random() * 0.1 + 0.05), giro = (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 8), rot0 = Math.random() * 360;
+    const quadros = [];
+    for (let t = 0; t <= total; t++){
+      if (t % 2 === 0 || t === total){
+        const p = t / total, bx = x + Math.cos(balanco) * 4 * o.escala;
+        quadros.push({offset:p, opacity: p < 0.72 ? 1 : Math.max(0, 1 - (p - 0.72) / 0.28),
+          transform:`translate(${(ox + bx - w / 2).toFixed(1)}px,${(oy + y - h / 2).toFixed(1)}px) rotate(${(rot0 + giro * t).toFixed(1)}deg) scaleY(${Math.cos(tilt).toFixed(3)})`});
+      }
+      x += Math.cos(ang) * vel + o.deriva;
+      y += Math.sin(ang) * vel + o.gravidade * 3;
+      vel *= o.decay;
+      balanco += vBal; tilt += 0.1;
+    }
+    return quadros;
+  }
+  // confete saindo de um ponto da tela; devolve quantas partículas nasceram
+  function confete(x, y, op){
+    if (!pode()) return 0;
+    const o = {quantidade:22, duracao:900, angulo:90, abertura:70, velocidade:14, decay:0.9, gravidade:1, deriva:0, escala:1, ...op};
+    const box = layer(), pal = cores(), frag = document.createDocumentFragment(), pecas = [];
+    for (let i = 0; i < o.quantidade; i++){
+      const el = document.createElement("i"), redondo = Math.random() < 0.3;
+      const w = (redondo ? 7 : 9) * o.escala, h = (redondo ? 7 : 5.5) * o.escala;
+      if (redondo) el.className = "o";
+      el.style.width = w + "px"; el.style.height = h + "px"; el.style.background = pal[i % pal.length];
+      frag.appendChild(el); pecas.push([el, w, h]);
+    }
+    box.appendChild(frag);
+    for (const [el, w, h] of pecas) solta(el, el.animate(voo(o, x, y, w, h), {duration:o.duracao, easing:"linear", fill:"both"}), o.duracao);
+    return o.quantidade;
+  }
+  const grande = (x, y) => confete(x, y, {quantidade:70, duracao:1600, abertura:110, velocidade:30, escala:1.15});
+
+  // botão que deu certo (venda registrada, compra salva): o ícone troca para ✓ (fade + scale de 150 ms, no CSS) e volta depois de ms
+  function ok(btn, ms = 1200){
+    if (!btn) return;
+    void btn.offsetWidth;   // um botão recém-desenhado precisa de um quadro antes, senão a troca não anima
+    btn.classList.add("ok");
+    clearTimeout(btn._okT); btn._okT = setTimeout(() => btn.classList.remove("ok"), ms);
+  }
+  // venda registrada: o ícone do botão vira ✓ por 1,2 s (sem confete; ele fica só para a meta batida).
+  // O estado fica guardado por 1,2 s para um render() no meio do caminho desenhar o botão já com o ✓
+  function venda(btn){
+    vendaAte = Date.now() + 1200;
+    clearTimeout(vendaT);
+    vendaT = setTimeout(() => { vendaAte = 0; const b = document.getElementById("btn-registrar"); if (b) b.classList.remove("ok"); }, 1200);
+    if (!btn) return;
+    ok(btn, 1200);
+    // no celular os avisos ficam no pé da tela, por cima do botão: sobem para o ✓ aparecer
+    const tb = document.getElementById("toasts"), rb = btn.getBoundingClientRect();
+    if (tb && tb.childElementCount){
+      const rt = tb.getBoundingClientRect();
+      if (rt.bottom > rb.top && rt.top < rb.bottom){
+        tb.style.bottom = Math.round(innerHeight - rb.top + 12) + "px";
+        clearTimeout(subirT); subirT = setTimeout(() => { tb.style.bottom = ""; }, 4200);
+      }
+    }
+  }
+  return {grande, ok, venda, vendaOk:() => Date.now() < vendaAte};
+})();
+
+/* ---------- botões de destaque (.btn.primary): o preenchimento nasce onde o ponteiro entra ----------
+   Um círculo (::before) com centro em --ox/--oy e diâmetro --d, o bastante para cobrir o botão a partir desse
+   ponto (a maior distância até os 4 cantos, vezes 2), vai de scale(0) a scale(1). Pelo teclado, nasce no centro.
+   No toque, enche em 250 ms e some em 200 ms depois de soltar, sem piscar (só some depois de encher). */
+function origemBotao(b, x, y){
+  const r = b.getBoundingClientRect();
+  if (x == null){ x = r.width / 2; y = r.height / 2; }
+  const d = 2 * Math.max(Math.hypot(x, y), Math.hypot(r.width - x, y), Math.hypot(x, r.height - y), Math.hypot(r.width - x, r.height - y));
+  b.style.setProperty("--ox", x.toFixed(1) + "px"); b.style.setProperty("--oy", y.toFixed(1) + "px"); b.style.setProperty("--d", Math.ceil(d) + "px");
+}
+const TOQUE = {b:null, t0:0};
+// pointerenter não sobe pela árvore: o ouvinte na fase de captura do documento recebe o de cada botão
+document.addEventListener("pointerenter", e => {
+  const b = e.target;
+  if (e.pointerType === "touch" || !(b instanceof Element) || !b.matches(".btn.primary") || b.disabled) return;
+  const r = b.getBoundingClientRect(); origemBotao(b, e.clientX - r.left, e.clientY - r.top);
+}, true);
+document.addEventListener("pointerdown", e => {
+  const b = e.target instanceof Element ? e.target.closest(".btn.primary") : null;
+  if (!b || b.disabled) return;
+  const r = b.getBoundingClientRect(); origemBotao(b, e.clientX - r.left, e.clientY - r.top);
+  if (e.pointerType !== "touch") return;
+  if (TOQUE.b && TOQUE.b !== b) TOQUE.b.classList.remove("cheio", "toque");
+  clearTimeout(b._toqueT); TOQUE.b = b; TOQUE.t0 = performance.now();
+  b.classList.add("toque"); void b.offsetWidth; b.classList.add("cheio");
+}, {passive:true});
+function soltarToque(){
+  const b = TOQUE.b; if (!b) return;
+  TOQUE.b = null;
+  // termina de encher (250 ms desde o toque) e só então some em 200 ms
+  const falta = Math.max(0, 250 - (performance.now() - TOQUE.t0));
+  clearTimeout(b._toqueT);
+  b._toqueT = setTimeout(() => { b.classList.remove("cheio"); b._toqueT = setTimeout(() => b.classList.remove("toque"), 220); }, falta);
+}
+document.addEventListener("pointerup", soltarToque, {passive:true});
+document.addEventListener("pointercancel", soltarToque, {passive:true});
+document.addEventListener("focusin", e => {
+  const b = e.target;
+  if (b instanceof Element && b.matches(".btn.primary") && b.matches(":focus-visible")) origemBotao(b);
+});
 
 /* ===================== render ===================== */
 let queued = false;
@@ -2881,6 +3292,7 @@ function render(){
     if (precisaPasta()){ pintarMain(main, viewPasta()); renderSalvo(); return; }
     pintarMain(main, (VIEWS[S.tab] || VIEWS.painel)());
     if (S.tab === "painel") drawChart();
+    if (S.tab === "novidades") aoVerNovidades();
   } catch(e){
     try { console.error(e); } catch(_){}
     pintarMain(main, viewErro(e));
@@ -2899,8 +3311,21 @@ function renderChrome(){
   $("#loja-nome").textContent = S.config.loja || ""; $("#loja-side").textContent = S.config.loja || "";
   const tabsHtml = TABS.map(([k,l]) => `<button class="tab" data-act="tab" data-tab="${k}" ${S.tab===k?'aria-current="page"':''}>${ICON[k]}<span>${l}</span></button>`).join("");
   $("#tabs-bottom").innerHTML = tabsHtml;
-  $("#tabs-side").innerHTML = [...TABS, ["ajustes","Ajustes"]].map(([k,l]) => `<button class="side-item${k==="ajustes"?" fim":""}" data-act="tab" data-tab="${k}" title="${l}" ${S.tab===k?'aria-current="page"':''}><span class="side-ic">${ICON[k]}</span><span class="side-txt">${l}</span></button>`).join("");
+  // Novidades fica no pé do menu, logo acima de Ajustes; com versão nova não vista, ganha uma bolinha
+  const novo = temNovidade();
+  $("#tabs-side").innerHTML = [...TABS_SIDE, ["novidades","Novidades"], ["ajustes","Ajustes"]].map(([k,l]) => {
+    const bola = k === "novidades" && novo;
+    return `<button class="side-item${k==="novidades"?" fim":""}${bola?" tem-novo":""}" data-act="tab" data-tab="${k}" title="${bola ? "Novidades (há novas)" : l}" ${S.tab===k?'aria-current="page"':''}><span class="side-ic">${ICON[k]}</span><span class="side-txt">${l}${bola ? `<span class="sr-only"> (há novas)</span>` : ""}</span></button>`;
+  }).join("");
   const g = $("#btn-ajustes"); if (g) g.setAttribute("aria-current", S.tab === "ajustes" ? "page" : "false");
+  const sg = $("#btn-sugestoes"); if (sg) sg.setAttribute("aria-current", S.tab === "sugestoes" ? "page" : "false");
+  const nv = $("#btn-novidades");
+  if (nv){
+    nv.setAttribute("aria-current", S.tab === "novidades" ? "page" : "false");
+    nv.classList.toggle("tem-novo", novo);
+    const rot = novo ? "Novidades (há novas)" : "Novidades";
+    if (nv.getAttribute("aria-label") !== rot){ nv.setAttribute("aria-label", rot); nv.title = rot; }
+  }
   renderSalvo();
 }
 function banners(){
@@ -2917,6 +3342,7 @@ function banners(){
     const dias = S.backupEm ? daysBetween(S.backupEm, today()) : null;
     if (dias === null || dias >= 7) h += `<div class="banner info"><p><b>${dias === null ? "Você ainda não fez backup." : "Último backup há " + diasTxt(dias) + "."}</b> Os dados ficam salvos neste navegador. Se ele for limpo ou o computador der problema, o backup é o que salva.</p><button class="btn sm" data-act="backup">${ICON.dl}Fazer backup</button></div>`;
   }
+  if (S.tab === "painel") h += cartaoNovidades();
   if (S.mode === "nuvem" && S.tab === "painel") h += lembreteCopia() + conviteApp();
   if (S.mode === "local") h += `<div class="banner warn"><p><b>Modo de teste.</b> Este site precisa ser aberto pelo link do Claude, com sua conta, para salvar os dados. O que você fizer aqui será perdido ao fechar.</p></div>`;
   if (S.revoked) h += `<div class="banner warn"><p>Seu acesso a este site mudou. Recarregue a página.</p></div>`;
@@ -2954,6 +3380,69 @@ const PASSOS_IPHONE = `<ol class="app-passos"><li>Abra o Balcão no <b>Safari</b
 function conviteApp(){
   if (!podeInstalar() || !NO_CELULAR() || lsGet("balcao.app.convite")) return "";
   return `<div class="banner info"><p><b>Coloque o Balcão na tela inicial.</b> ${NO_IOS ? "No Safari, toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>. Ele passa a abrir como um app, sem o navegador." : "Ele passa a abrir como um app, sem o navegador e sem digitar o endereço."}</p>${PEDIDO_APP ? `<button class="btn sm" data-act="instalar-app">Instalar</button>` : ""}<button class="btn sm" data-act="app-dispensar">${NO_IOS ? "Entendi" : "Agora não"}</button></div>`;
+}
+/* ---------- Novidades: bolinha, cartão do Painel e a tela (a lista fica em NOVIDADES) ---------- */
+const vistaAte = c => (c && c.novidadesVistas) || VISTA_ANTIGA;
+const novidadesNaoVistas = (vista) => NOVIDADES.filter(n => cmpVersao(n.versao, vista || vistaAte(S.config)) > 0);
+const temNovidade = () => !S.onb && !(S.auth && S.auth.estado !== "dentro") && novidadesNaoVistas().length > 0;
+function cartaoNovidades(){
+  if (!temNovidade() || cmpVersao(S.config.novidadesCartao, VERSAO) >= 0) return "";
+  const n = novidadesNaoVistas().reduce((s, v) => s + v.itens.length, 0);
+  return `<div class="banner info nov-cartao" role="status"><p><b>O Balcão ganhou ${n === 1 ? "1 novidade" : n + " novidades"}.</b></p><button class="btn sm" data-act="nov-ver">Ver novidades</button><button class="btn sm" data-act="nov-fechar">Fechar</button></div>`;
+}
+/* Grava na config da conta (vale para todos os aparelhos). Só sobe a versão, nunca desce. */
+let novMarcando = false;
+async function marcarNovidades(campos){
+  if (!S.canWrite || novMarcando) return;
+  if (!Object.entries(campos).some(([k, v]) => cmpVersao(S.config[k], v) < 0)) return;
+  novMarcando = true;
+  try {
+    if (S.aj) Object.assign(S.aj, campos);   // o rascunho de Ajustes fica igual
+    await store.setConfig({...S.config, ...campos});
+  } catch(e){ writeError(e); }
+  finally { novMarcando = false; }
+  schedule();
+}
+/* Abrir a tela marca tudo como visto. Chamado depois de desenhar, fora do render(). S.novAntes guarda
+   o que a conta tinha visto antes, para a tela continuar mostrando qual versão é nova. */
+function aoVerNovidades(){
+  if (S.tab !== "novidades" || S.onb || !S.canWrite) return;
+  if (cmpVersao(S.config.novidadesVistas, VERSAO) >= 0 && cmpVersao(S.config.novidadesCartao, VERSAO) >= 0) return;
+  if (S.novAntes == null) S.novAntes = vistaAte(S.config);
+  setTimeout(() => { if (S.tab === "novidades") marcarNovidades({novidadesVistas:VERSAO, novidadesCartao:VERSAO}); }, 0);
+}
+const DATA_NOV = new Intl.DateTimeFormat("pt-BR", {day:"numeric", month:"long", year:"numeric"});
+/* Cada versão é um <details>: as que a conta ainda não tinha visto vêm abertas, as já vistas recolhidas, com o título e
+   o resumo à mostra. O que a pessoa abre ou fecha fica em S.novAbertas enquanto a tela está aberta (o render() redesenha tudo). */
+function itemNovidade(it){
+  const pars = String(it.texto || "").split(/\n\s*\n/).filter(Boolean).map(p => `<p>${esc(p)}</p>`).join("");
+  return `<li class="nov-item${it.tipo ? "" : " sem-tipo"}">${it.tipo ? `<span class="nov-tipo">${esc(it.tipo)}</span>` : ""}<div class="nov-corpo">
+      <h3 class="nov-titulo">${esc(it.titulo)}</h3>${pars}
+      ${it.onde ? `<p class="nov-onde"><span>Onde fica:</span> ${esc(it.onde)}</p>` : ""}
+      ${it.acao ? `<div class="nov-acao"><button type="button" class="btn" data-act="nov-acao" data-tab="${esc(it.acao.aba)}"${it.acao.sec ? ` data-sec="${esc(it.acao.sec)}"` : ""}>${esc(it.acao.rotulo)}</button></div>` : ""}
+    </div></li>`;
+}
+function viewNovidades(){
+  if (!isReady()) return loadingView();
+  const antes = S.novAntes != null ? S.novAntes : vistaAte(S.config), abertas = S.novAbertas || {};
+  const versoes = NOVIDADES.map(n => {
+    const id = "nov-v-" + n.versao.replace(/\./g, "-");
+    const nova = cmpVersao(n.versao, antes) > 0, aberta = n.versao in abertas ? abertas[n.versao] : nova;
+    return `<details class="panel nov-versao" data-v="${esc(n.versao)}"${aberta ? " open" : ""}>
+      <summary class="nov-sum">
+        <span class="nov-sum-txt">
+          <span class="nov-tit"><h2 id="${id}">Versão ${esc(n.versao)}<span class="nov-data"><span class="nov-sep"> · </span>${esc(DATA_NOV.format(fromIso(n.data)))}</span></h2>${nova ? `<span class="nov-nova">nova</span>` : ""}</span>
+          ${n.resumo ? `<span class="nov-resumo">${esc(n.resumo)}</span>` : ""}
+        </span>
+        <span class="nov-chev" aria-hidden="true">${ICON.next}</span>
+      </summary>
+      <ul class="nov-lista" aria-labelledby="${id}">${n.itens.map(itemNovidade).join("")}</ul>
+    </details>`;
+  }).join("");
+  return `<div class="page-head"><div><h1>Novidades</h1><p class="sub">O que mudou no Balcão, da versão mais nova para a mais antiga.</p></div></div>
+    ${banners()}
+    <div class="stack nov">${versoes}</div>
+    <p class="aj-versao">Balcão ${esc(VERSAO)}</p>`;
 }
 function appSecao(){
   if (S.mode !== "nuvem" || COMO_APP()) return "";
@@ -3508,7 +3997,7 @@ function viewVender(){
       </div>
       <div class="resumo" id="v-resumo">${resumoHtml(c)}</div>
       <div class="row" style="margin-top:14px">
-        <button class="btn primary big" style="flex:1" data-act="registrar" id="btn-registrar" ${c.valid && S.canWrite ? "" : "disabled"}>Registrar venda</button>
+        <button class="btn primary big${FESTA.vendaOk() ? " ok" : ""}" style="flex:1" data-act="registrar" id="btn-registrar" ${c.valid && S.canWrite ? "" : "disabled"}>${icBotao(ICON.dolar)}<span class="btn-tx">Registrar venda</span></button>
       </div>
     </section>
   </div>`;
@@ -3532,7 +4021,8 @@ function resumoHtml(c){
     ${c.outros ? `<div class="rl minus"><span class="muted">Frete e embalagem</span><span>${brl(c.outros)}</span></div>` : ""}
     <div class="rl marg"><span>Margem <small>venda − taxas − frete</small></span><span class="${c.margem<0?"neg":""}">${brl(c.margem)}</span></div>
     <div class="rl minus"><span class="muted">Custo dos produtos</span><span>${brl(c.custo)}</span></div>
-    <div class="rl lucro"><span>Lucro <small>${c.total ? pctf(c.pctVenda) + " da venda · ROI " + pctf(c.roi) : ""}</small></span><span class="${c.lucro<0?"neg":"pos"}">${brl(c.lucro)}</span></div>`;
+    <div class="rl lucro"><span>Lucro <small>${c.total ? pctf(c.pctVenda) + " da venda · ROI " + pctf(c.roi) : ""}</small></span><span class="${c.lucro<0?"neg":"pos"}">${brl(c.lucro)}</span></div>
+    ${c.itens.length && c.total > 0 && Number.isFinite(c.pctVenda) && c.pctVenda < lucroMinimo() - 1e-9 ? `<p class="abaixo-min" id="v-abaixo">Lucro abaixo do seu mínimo de ${pctf(lucroMinimo())} da venda.</p>` : ""}`;
 }
 function setInvalid(el, bad){ if (!el) return; if (bad) el.setAttribute("aria-invalid","true"); else el.removeAttribute("aria-invalid"); }
 function refreshVendaParcial(){
@@ -3562,7 +4052,7 @@ async function registrarVenda(){
   const c = calcVenda();
   if (!c.valid){ toast("Confira os nomes, quantidades, preços e a data.", true); return; }
   registrando = true;
-  const btn = $("#btn-registrar"); if (btn){ btn.disabled = true; btn.textContent = "Registrando…"; }
+  const btn = $("#btn-registrar"); if (btn){ btn.disabled = true; const tx = btn.querySelector(".btn-tx"); if (tx) tx.textContent = "Registrando…"; }
   const doc = {
     data:S.venda.data, ts:Date.now(), canal:c.canal.id, canalNome:c.canal.nome, cliente:String(S.venda.cliente||"").trim(),
     itens:c.itens.map(i => i.avulso
@@ -3571,6 +4061,7 @@ async function registrarVenda(){
     subtotal:c.subtotal, desconto:c.desconto, total:c.total, custo:c.custo, taxas:c.taxas, outros:c.outros, lucro:c.lucro
   };
   const avisos = [];
+  let deuCerto = false;
   for (const it of c.itens){
     if (it.avulso) continue;
     const p = prodById(it.pid);
@@ -3590,9 +4081,15 @@ async function registrarVenda(){
     S.venda = {...novaVenda(), canal:S.venda.canal, data:S.venda.data};
     S.pickQ = "";
     toast(`Venda registrada · lucro ${brl(c.lucro)}${avisos.length ? " · tire os outros anúncios" : ""}`);
+    deuCerto = true;
   } catch(e){ writeError(e); }
   registrando = false;
   render();
+  if (deuCerto){
+    // só depois de a venda ser registrada (não no clique): o ✓ no botão; se ela bateu uma meta, o confete grande
+    FESTA.venda($("#btn-registrar"));
+    comemorarMetas(String(doc.data || today()).slice(0, 7));
+  }
 }
 
 /* ===================== ESTOQUE ===================== */
@@ -4172,6 +4669,34 @@ function metasPainel(ym){
     <div class="metas-lista">${p.itens.map(item).join("")}</div>
   </section>`;
 }
+/* Meta batida: confete grande e o aviso "Meta de <tipo> de <mês> batida", uma vez por meta por mês.
+   O que já foi comemorado fica guardado no aparelho, separado por conta. Dispara quando a venda que bate a meta
+   é registrada, ou ao abrir o Painel se ela foi batida em outro aparelho. Nunca de dentro do render(). */
+const TIPO_META = {fat:"faturamento", lucro:"lucro", vendas:"vendas"};
+const chaveFesta = () => "balcao.festa.metas." + (S.conta && S.conta.id ? S.conta.id : (S.mode || "local"));
+function comemorarMetas(ym){
+  const p = progressoMetas(ym); if (!p) return false;
+  let vistas = [];
+  try { vistas = JSON.parse(lsGet(chaveFesta()) || "[]"); if (!Array.isArray(vistas)) vistas = []; } catch(e){ vistas = []; }
+  const novas = p.itens.filter(x => x.bateu && !vistas.includes(ym + ":" + x.k));
+  if (!novas.length) return false;
+  lsSet(chaveFesta(), JSON.stringify([...vistas, ...novas.map(x => ym + ":" + x.k)].slice(-60)));
+  const mes = fmtMes(ym).toLowerCase().replace(/ de \d{4}$/, "");
+  const tipos = novas.map(x => TIPO_META[x.k]);
+  const lista = tipos.length === 1 ? tipos[0] : tipos.slice(0, -1).join(", de ") + " e de " + tipos[tipos.length - 1];
+  toast(tipos.length === 1 ? `Meta de ${lista} de ${mes} batida` : `Metas de ${lista} de ${mes} batidas`);
+  const t = $("#toasts") && $("#toasts").lastElementChild, r = t ? t.getBoundingClientRect() : null;
+  FESTA.grande(r && r.width ? r.left + r.width / 2 : innerWidth / 2, r && r.width ? r.top : innerHeight * 0.7);
+  return true;
+}
+// ao abrir o Painel (trocando de aba ou ao entrar no app): a meta pode ter sido batida em outro aparelho
+function aoAbrirPainel(atraso){
+  setTimeout(() => {
+    if (S.tab !== "painel" || S.onb || !isReady() || document.querySelector("#modal-root .overlay")) return;
+    if (S.mode === "nuvem" && !(S.auth && S.auth.estado === "dentro")) return;
+    comemorarMetas(mesAtual());
+  }, atraso || 0);
+}
 function metasResumo(ym){
   const p = progressoMetas(ym); if (!p) return "";
   return `<div class="metas-res">${p.itens.map(x => `<span>${x.bateu ? `<span class="meta-ok">✓</span>` : `<span class="meta-no">✗</span>`} ${x.nome}: ${x.f(x.valor)} de ${x.f(x.meta)}${x.bateu ? "" : ` (${pctf(x.pct)})`}</span>`).join("")}</div>`;
@@ -4324,6 +4849,432 @@ function analiseCorte(vendas, tipo, tot){
     ${lista.length > limite ? `<p class="note" style="margin-top:8px">Mostrando os ${limite} primeiros. A exportação traz todos.</p>` : ""}
     <p class="note" style="margin-top:10px">O lucro aqui é o das vendas: venda − custo − taxas − frete, com taxas, frete e desconto divididos entre os itens de cada venda. As despesas não entram, porque são da loja toda.${tipo === "fornecedor" ? " O fornecedor vem do campo “Fornecedor ou loja” de cada item do estoque." : ""}</p>
   </section>`;
+}
+
+/* ===================== SUGESTÕES =====================
+   Seções pensadas para receber a IA depois: "O que recomprar" (o histórico de cada item) e a "Calculadora de preço".
+   Só leem os dados: nada aqui muda vendas, taxas, frete ou estoque.
+   Vocabulário: margem = venda − taxa − frete (R$); lucro = margem − custo; percentual é "lucro de X% da venda". */
+const SUG_SEC = [["recomprar","O que recomprar"],["calculadora","Calculadora de preço"]];
+const SUG_PER = [["90d","90 dias"],["12m","12 meses"],["tudo","Tudo"]];
+const VEREDITOS = [["vale","Vale recomprar"],["pouco","Gira, mas lucra pouco"],["acompanhar","Acompanhar"],["devagar","Devagar"],["encalhou","Encalhou"],["historico","Pouco histórico"]];
+const VER_NOME = Object.fromEntries(VEREDITOS);
+const lucroMinimo = () => S.config.lucroMin;
+const sugRange = per => per === "90d" ? rangeOf("90d") : per === "12m" ? [addDays(today(), -364), today()] : ["0000-01-01", today()];
+const nomeCanalCurto = nome => String(nome || "").replace(/\s*\([^)]*\)/g, "").replace(/\s+/g, " ").trim() || String(nome || "");
+const ART_CANAL = {ml:"no", shopee:"na", olx:"na", facebook:"no", direto:"no", cartao:"no"};
+const noCanal = c => `${ART_CANAL[c.id] || "em"} ${nomeCanalCurto(c.nome)}`;
+const dataDev = d => isIso(d.envio) ? d.envio : (d.ts ? isoDate(new Date(d.ts)) : "");
+
+// Uma unidade vendida por "preco" no canal. A taxa sai da mesma conta das vendas (comissão, taxa fixa e o limite dela)
+// ou, com taxaReal (fração: 0,165 = 16,5%), da taxa média que você pagou de verdade nas vendas do item nesse canal.
+function contaCanal(canal, preco, custo, frete, taxaReal){
+  const taxa = taxaReal != null ? round2(preco * taxaReal) : taxaAutoDe(canal, [{qtd:1, preco}], 1);
+  const lucro = round2(preco - taxa - frete - custo);
+  return {preco, taxa, frete, custo, lucro, pct: preco > 0 ? lucro / preco * 100 : NaN, real: taxaReal != null};
+}
+// O menor preço terminado em ,90 que dá pelo menos o lucro pedido: alvo {tipo:"pct", v:% da venda} ou {tipo:"rs", v:R$}.
+// Busca binária em centavos. O lucro só sobe com o preço (no fixaAte a taxa fixa sai, um degrau para cima),
+// então a busca acha o primeiro preço que serve sem cair na armadilha de calcular como se a taxa fixa valesse sempre.
+function precoParaLucro(canal, custo, frete, alvo, taxaReal){
+  const serve = c => {
+    const l = Math.round(contaCanal(canal, c / 100, custo, frete, taxaReal).lucro * 100);
+    return alvo.tipo === "rs" ? l >= Math.round(alvo.v * 100) : l * 100 >= alvo.v * c - 1e-6;
+  };
+  let hi = 100;
+  while (!serve(hi)){ hi *= 2; if (hi > 1e9) return null; }     // não chega nem a R$ 10 milhões: impossível neste canal
+  let lo = 1;
+  while (lo < hi){ const m = Math.floor((lo + hi) / 2); if (serve(m)) hi = m; else lo = m + 1; }
+  let c = lo + ((90 - lo % 100) + 100) % 100;                    // sobe até terminar em ,90
+  for (let n = 0; n < 50 && !serve(c); n++) c += 100;            // o arredondamento da taxa em centavos pode pedir mais um degrau
+  return serve(c) ? contaCanal(canal, c / 100, custo, frete, taxaReal) : null;
+}
+// O que coube a um item numa venda: unidades e, pela parte dele no valor da venda, as taxas, o total e o frete.
+function parteDoItem(v, i){
+  const itens = v.itens || [], sub = Number(v.subtotal) || sum(itens, x => (Number(x.qtd) || 0) * (Number(x.preco) || 0));
+  const q = Number(i.qtd) || 0, parte = sub > 0 ? q * (Number(i.preco) || 0) / sub : (itens.length ? 1 / itens.length : 0);
+  const total = v.total != null && Number.isFinite(Number(v.total)) ? Number(v.total) : Math.max(0, sub - (Number(v.desconto) || 0));
+  return {q, taxas:(Number(v.taxas) || 0) * parte, total:total * parte, frete:(Number(v.outros) || 0) * parte};
+}
+// soma a parte do item no canal da venda: m é um Map canal → {un, taxas, total, frete}
+function somaNoCanal(m, v, i){
+  const p = parteDoItem(v, i);
+  const c = m.get(v.canal) || {id:v.canal, nome:(canalById(v.canal) || {}).nome || v.canalNome || "Sem canal", un:0, taxas:0, total:0, frete:0};
+  c.un += p.q; c.taxas += p.taxas; c.total += p.total; c.frete += p.frete; m.set(v.canal, c);
+}
+// taxa média real (taxas ÷ total dessas vendas) e frete médio por unidade; null quando não há o que medir
+const taxaRealDe = c => c && c.un > 0 && c.total > 0 ? c.taxas / c.total : null;
+const freteUnDe = c => c && c.un > 0 ? round2(c.frete / c.un) : 0;
+// as vendas de um item (pela chave do grupo, ver chaveSug), em todos os períodos, separadas por canal
+function vendasDoItem(k){
+  const m = new Map(); if (!k) return m;
+  SUG_PONTE = ponteSug();
+  for (const v of S.vendas) for (const i of (v.itens || [])) if (chaveSugItem(i.pid, i.nome) === k) somaNoCanal(m, v, i);
+  return m;
+}
+// frete médio por unidade nas suas vendas de um canal ("frete e embalagem" de cada venda ÷ unidades)
+function freteMedio(canalId){
+  let fr = 0, un = 0, n = 0;
+  for (const v of S.vendas){ if (v.canal !== canalId) continue; n++; fr += Number(v.outros) || 0; un += sum(v.itens || [], i => Number(i.qtd) || 0); }
+  return {media: un ? round2(fr / un) : 0, n};
+}
+
+/* ---------- o que recomprar ---------- */
+const chaveNomeSug = s => norm(s).replace(/\s+/g, " ").trim();
+const SUG_PLANILHA = chaveNomeSug("Item da planilha");
+// O mesmo item comprado em lotes diferentes vira um grupo: pelo SKU ou, sem SKU, pelo nome.
+// O Balcão não deixa dois itens com o mesmo SKU, então a recompra costuma vir sem SKU: um lote sem SKU
+// entra no grupo do lote com SKU que tem o mesmo nome (a "ponte" nome → SKU, montada a cada cálculo).
+let SUG_PONTE = new Map();
+function chaveSug(sku, nome){
+  const s = String(sku || "").trim().toUpperCase(); if (s) return "s:" + s;
+  const n = chaveNomeSug(nome); return n ? (SUG_PONTE.get(n) || "n:" + n) : null;
+}
+function ponteSug(){
+  const m = new Map();
+  const comSku = S.produtos.filter(p => String(p.sku || "").trim()).sort((a, b) => compraDe(a).localeCompare(compraDe(b)));
+  for (const p of comSku){ const n = chaveNomeSug(p.nome); if (n) m.set(n, "s:" + String(p.sku).trim().toUpperCase()); }   // o lote mais novo vence
+  return m;
+}
+// item de venda ou de devolução: pelo lote quando ele existe; senão pelo nome (avulso). "Item da planilha" fica de fora
+function chaveSugItem(pid, nome){
+  const p = prodById(pid); if (p) return chaveSug(p.sku, p.nome);
+  const n = chaveNomeSug(nome); return n && n !== SUG_PLANILHA ? chaveSug("", nome) : null;
+}
+function vereditoDe(g, min){
+  if (g.devNV > 0) return "encalhou";
+  if ((g.nEsg && g.mediaDias > 30) || g.parado > 30) return "devagar";
+  if (g.qtd < 2) return "historico";
+  if (g.nEsg && g.mediaDias <= 14) return g.pct >= min ? "vale" : "pouco";
+  return "acompanhar";
+}
+// "Gira, mas lucra pouco": o preço para chegar ao mínimo no canal onde mais vendeu, com o último custo.
+// Com vendas no canal, usa a taxa média real delas (taxas ÷ total) e o frete médio por unidade do próprio item;
+// sem isso, as taxas do canal em Ajustes e a média de frete do canal.
+function sugestaoPreco(g, min){
+  const c = g.canaisLista.find(x => x.un > 0); if (!c) return null;
+  const canal = canalById(c.id) || null, taxaReal = taxaRealDe(c);
+  if (taxaReal == null && !canal) return null;
+  const frete = taxaReal != null ? freteUnDe(c) : freteMedio(c.id).media;
+  const r = precoParaLucro(canal, g.ultimoCusto, frete, {tipo:"pct", v:min}, taxaReal);
+  return r ? {...r, canal:{id:c.id, nome:c.nome}, vendeuA: c.total > 0 ? c.total / c.un : null, variosCanais: g.canaisLista.length > 1} : null;
+}
+function gruposRecomprar(per){
+  const r = sugRange(per), hoje = today(), min = lucroMinimo(), G = new Map();
+  SUG_PONTE = ponteSug();
+  const grupo = (k, nome) => { let g = G.get(k); if (!g){ g = {k, nome, lotes:[], qtd:0, fat:0, custo:0, lucro:0, canais:new Map(), devNV:0, devs:[], avulso:null}; G.set(k, g); } return g; };
+  for (const p of S.produtos){ const k = chaveSug(p.sku, p.nome); if (k) grupo(k, p.nome).lotes.push(p); }
+  const vendasPer = S.vendas.filter(v => v.data >= r[0] && v.data <= r[1]);
+  // lucro: a mesma divisão do fechamento e de "Lucro por produto", somada por grupo
+  for (const o of lucroPorProduto(vendasPer, devsReembolsadosEm(r))){
+    const k = chaveSugItem(o.pid, o.nome); if (!k) continue;
+    const g = grupo(k, o.nome);
+    g.qtd += o.qtd; g.fat += o.fat; g.custo += o.custo; g.lucro += o.lucro;
+  }
+  // canais (unidades e, pela parte do item em cada venda, taxas, total e frete) e o último item avulso, para o Recomprar
+  for (const v of vendasPer){
+    for (const i of (v.itens || [])){
+      const k = chaveSugItem(i.pid, i.nome); if (!k) continue;
+      const g = grupo(k, i.nome);
+      somaNoCanal(g.canais, v, i);
+      if (!prodById(i.pid) && (!g.avulso || v.data >= g.avulso.data)) g.avulso = {data:v.data, custo:Number(i.custo) || 0, preco:Number(i.preco) || 0, categoria:i.categoria || ""};
+    }
+  }
+  // devoluções ao fornecedor no período: todas entram em "Devolveu"; as por "Não vendeu" decidem o "Encalhou"
+  const NAO_VENDEU = chaveNomeSug("Não vendeu");
+  for (const d of S.devs){
+    const dt = dataDev(d);
+    if (!dt || dt < r[0] || dt > r[1]) continue;
+    const k = chaveSugItem(d.pid, d.nome); if (!k) continue;
+    const g = grupo(k, d.nome);
+    g.devs.push(d);
+    if (chaveNomeSug(d.motivo) === NAO_VENDEU) g.devNV += Number(d.qtd) || 0;
+  }
+  // em cada lote: a última venda e a última devolução (um estoque zerado por devolução não "esgotou")
+  const ultVenda = new Map(), ultDev = new Map();
+  for (const v of S.vendas) for (const i of (v.itens || [])) if (i.pid && !(ultVenda.get(i.pid) >= v.data)) ultVenda.set(i.pid, v.data);
+  for (const d of S.devs){ const dt = dataDev(d); if (d.pid && dt && !(ultDev.get(d.pid) >= dt)) ultDev.set(d.pid, dt); }
+  const lista = [];
+  for (const g of G.values()){
+    const lotes = g.lotes.slice().sort((a, b) => compraDe(b).localeCompare(compraDe(a)) || (Number(b.criadoEm) || 0) - (Number(a.criadoEm) || 0));
+    let somaDias = 0, nEsg = 0, parado = 0, emMao = 0, comprou = 0;
+    for (const p of lotes){
+      const ini = isIso(p.entrada) ? p.entrada : compraDe(p), est = qtdDe(p), caminho = etapaDe(p) === "a_caminho";
+      const uv = ultVenda.get(p.id), ud = ultDev.get(p.id);
+      const esgotou = est <= 0 && !!uv && !(ud && ud > uv);   // o dia em que esgotou é o da venda que zerou o estoque
+      if (esgotou && uv >= r[0] && uv <= r[1]){ nEsg++; somaDias += Math.max(0, daysBetween(ini, uv)); }
+      if (est > 0 && !caminho){ emMao += est; parado = Math.max(parado, Math.max(0, daysBetween(ini, hoje))); }
+      comprou += qtdCompradaDe(p);
+    }
+    // fica de fora o que não vendeu, não está em mãos e não voltou ao fornecedor (ex.: item a caminho sem venda)
+    if (!(g.qtd > 0 || g.devNV > 0 || emMao > 0)) continue;
+    const ult = lotes[0] || null;
+    g.nome = ult ? ult.nome : g.nome;
+    g.categoria = ult ? (ult.categoria || "") : (g.avulso ? g.avulso.categoria : "");
+    g.origem = ult ? (ult.origem || "") : "";
+    g.sku = ult ? (ult.sku || "") : "";
+    g.ultimoCusto = ult ? (Number(ult.custo) || 0) : (g.avulso ? g.avulso.custo : 0);
+    g.preco = ult ? (Number(ult.preco) || 0) : (g.avulso ? g.avulso.preco : 0);
+    g.lucroUn = g.qtd ? g.lucro / g.qtd : 0;
+    g.pct = g.fat ? g.lucro / g.fat * 100 : NaN;
+    g.nEsg = nEsg; g.mediaDias = nEsg ? somaDias / nEsg : null;
+    g.parado = parado; g.emMao = emMao; g.comprou = comprou;
+    g.devQtd = sum(g.devs, d => Number(d.qtd) || 0);
+    g.emEstoque = lotes.find(p => qtdDe(p) > 0) || null;   // o lote mais novo com estoque (a caminho também), para o "Usar preço"
+    g.canaisLista = [...g.canais.values()].sort((a, b) => b.un - a.un);
+    g.ver = vereditoDe(g, min);
+    g.sugestao = g.ver === "pouco" ? sugestaoPreco(g, min) : null;
+    lista.push(g);
+  }
+  return lista.sort((a, b) => b.lucro - a.lucro || String(a.nome).localeCompare(String(b.nome), "pt-BR"));
+}
+// "esgotou em": "no mesmo dia", "1 dia", "12 dias" (média dos lotes que esgotaram)
+const esgotouTxt = g => { const d = Math.round(g.mediaDias); return d <= 0 ? "no mesmo dia" : d === 1 ? "1 dia" : num(d) + " dias"; };
+// linha cinza abaixo do nome: o fornecedor do último lote e os canais com as unidades ("Copag · Mercado Livre 4 · Direto 1")
+const subItemSug = g => [g.origem, ...g.canaisLista.map(c => `${nomeCanalCurto(c.nome)} ${num(c.un)}`)].filter(Boolean).join(" · ");
+// Encalhou, "O que aconteceu": uma frase curta com o destino das unidades e o reembolso
+function aconteceuSug(g){
+  const ds = g.devs.slice().sort((a, b) => dataDev(a).localeCompare(dataDev(b)));
+  const ult = ds[ds.length - 1];
+  const recebido = sum(ds.filter(d => d.status === "reembolsado"), d => Number(d.recebido) || 0);
+  const esperando = sum(ds.filter(d => d.status === "aguardando"), d => Number(d.valor) || 0);
+  const perda = sum(ds, devPerda);
+  const p = [];
+  if (!g.qtd){
+    const lote = ult && prodById(ult.pid), ini = lote ? (isIso(lote.entrada) ? lote.entrada : compraDe(lote)) : "";
+    const dias = ini && dataDev(ult) ? Math.max(0, daysBetween(ini, dataDev(ult))) : null;
+    const quando = dias == null ? "" : dias === 0 ? " no dia em que chegou" : ` ${diasTxt(dias)} depois de chegar`;
+    p.push(`${g.devQtd === 1 ? "Devolvido" : "Devolvidos"}${quando}, sem nenhuma venda.`);
+  } else {
+    const ganho = g.lucro < -0.005 ? `com prejuízo de ${brl(-g.lucro)}` : `com ${pctf(g.pct)} de lucro`;
+    const resto = g.comprou === g.qtd + g.devQtd
+      ? (g.devQtd === 1 ? "o outro voltou ao fornecedor" : `os outros ${num(g.devQtd)} voltaram ao fornecedor`)
+      : `${num(g.devQtd)} ${g.devQtd === 1 ? "voltou" : "voltaram"} ao fornecedor`;
+    p.push(`Vendeu ${num(g.qtd)} ${ganho}; ${resto}.`);
+  }
+  if (recebido > 0.005) p.push(`Reembolso de ${brl(recebido)}${esperando > 0.005 ? `; esperando mais ${brl(esperando)}` : ""}.`);
+  else if (esperando > 0.005) p.push(`Esperando reembolso de ${brl(esperando)}.`);
+  if (perda > 0.005) p.push(`Perdeu ${brl(perda)} na devolução.`);
+  if (g.emMao) p.push(`${num(g.emMao)} ainda em estoque.`);
+  return p.join(" ");
+}
+// as listas recolhidas (Devagar, Acompanhar, Pouco histórico): uma linha por item
+function linhaCurtaSug(g){
+  const p = [];
+  if (g.qtd){
+    p.push(`${num(g.qtd)} ${g.qtd === 1 ? "vendido" : "vendidos"}`);
+    const l = g.qtd === 1 ? g.lucro : g.lucroUn, cada = g.qtd === 1 ? "" : " cada";
+    p.push(l < -0.005 ? `prejuízo de ${brl(-l)}${cada} (${pctf(g.pct)})` : `${brl(l)} de lucro${cada} (${pctf(g.pct)})`);
+  } else p.push(S.sug.per === "tudo" ? "nenhuma venda" : "nenhuma venda no período");
+  if (g.nEsg) p.push(`esgotou ${Math.round(g.mediaDias) <= 0 ? "no mesmo dia" : "em " + esgotouTxt(g)}${g.nEsg > 1 ? ", em média" : ""}`);
+  if (g.emMao) p.push(`${num(g.emMao)} em estoque ${g.parado ? "há " + diasTxt(g.parado) : "desde hoje"}`);
+  return p.join(" · ");
+}
+let SUG_GRUPOS = new Map();   // os grupos da última tela, para os botões Recomprar e Usar preço
+// "esgotou no mesmo dia", "esgotou em 2 dias", "esgotou em 6 dias, em média"
+const esgotouFrase = g => `esgotou ${Math.round(g.mediaDias) <= 0 ? "no mesmo dia" : "em " + esgotouTxt(g)}${g.nEsg > 1 ? ", em média" : ""}`;
+function sugRecomprar(){
+  if (!S.vendas.length) return `<section class="panel"><div class="empty">Venda alguns itens para ver as sugestões.</div></section>`;
+  const s = S.sug, min = lucroMinimo(), minTxt = pctf(min);
+  const per = SUG_PER.some(x => x[0] === s.per) ? s.per : "12m";
+  const todos = gruposRecomprar(per);   // já vem pelo lucro total
+  SUG_GRUPOS = new Map(todos.map(g => [g.k, g]));
+  const cats = [...new Set(todos.map(g => g.categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const cat = cats.includes(s.cat) ? s.cat : "";
+  const lista = cat ? todos.filter(g => g.categoria === cat) : todos;
+  const de = k => lista.filter(g => g.ver === k);
+  const vale = de("vale");
+  const gira = de("pouco").sort((a, b) => b.pct - a.pct || b.lucro - a.lucro);
+  const enc = de("encalhou").sort((a, b) => b.devQtd - a.devQtd || String(a.nome).localeCompare(String(b.nome), "pt-BR"));
+  const devagar = de("devagar"), acomp = de("acompanhar"), hist = de("historico");
+
+  const filtros = `<div class="sug-filtros">${chips(SUG_PER, per, "sug-per")}
+      ${cats.length ? `<select id="sug-cat" aria-label="Categoria"><option value="">Todas as categorias</option>${cats.map(c => `<option value="${esc(c)}" ${c === cat ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>` : ""}
+      <button type="button" class="link sug-como-link" data-act="sug-como">Como calculamos</button></div>`;
+  // resumo: um cartão por decisão, com a contagem; tocar leva à seção
+  const resumo = `<div class="sug-resumo">${[
+      ["vale", vale.length, `Esgotam em até 14 dias e lucram ${minTxt} ou mais`],
+      ["pouco", gira.length, "Esgotam rápido, mas o preço está baixo"],
+      ["encalhou", enc.length, "Voltaram ao fornecedor por não vender"],
+      ["historico", hist.length, "Menos de 2 vendas, ainda sem conclusão"]
+    ].map(([k, n, d]) => `<button type="button" class="sug-res c-${k}" data-act="sug-ir" data-v="${k}" aria-label="${VER_NOME[k]}: ${num(n)} ${n === 1 ? "item" : "itens"}" ${n ? "" : "disabled"}>
+      <span class="sug-res-t"><span class="sug-dot" aria-hidden="true"></span>${VER_NOME[k]}</span><span class="sug-res-n">${num(n)}</span><span class="sug-res-d">${d}</span></button>`).join("")}</div>`;
+  const como = `<details class="sug-como" id="sug-como"><summary>Como calculamos</summary><div class="sug-como-txt">
+    <p>Lotes do mesmo item viram uma linha só: pelo SKU ou, sem SKU, pelo nome (um lote sem SKU entra junto do lote com SKU que tem o mesmo nome). Vendas de "Item da planilha" e itens a caminho que ainda não venderam ficam de fora.</p>
+    <p><b>Lucro</b> é o mesmo do Fechamento: venda − custo − a parte das taxas, do frete e do desconto de cada venda − perdas em devoluções.</p>
+    <p><b>Esgotou em</b>: da chegada do lote (ou da compra, se não marcou a chegada) até a venda que zerou o estoque. Com mais de um lote, é a média dos que esgotaram.</p>
+    <p>Cada item entra na primeira seção que servir, nesta ordem:</p>
+    <ol>
+      <li><b>Encalhou</b>: teve devolução ao fornecedor por "Não vendeu". "Devolveu" conta todas as devoluções do período.</li>
+      <li><b>Devagar</b>: levou mais de 30 dias para esgotar, ou tem estoque parado há mais de 30 dias.</li>
+      <li><b>Pouco histórico</b>: vendeu menos de 2 unidades.</li>
+      <li><b>Vale recomprar</b>: esgotou em até 14 dias, com lucro de ${minTxt} da venda ou mais. Vem em ordem de lucro total.</li>
+      <li><b>Gira, mas lucra pouco</b>: esgotou em até 14 dias, com lucro abaixo de ${minTxt} da venda.</li>
+      <li><b>Acompanhar</b>: o resto (esgotou entre 15 e 30 dias, ou ainda não esgotou e o estoque tem até 30 dias).</li>
+    </ol>
+    <p><b>Preço para ${minTxt}</b>: o menor preço terminado em ,90 que dá ${minTxt} de lucro no canal onde o item mais vendeu, com o último custo. Usa a taxa média que você pagou nessas vendas (taxas ÷ total delas) e o frete médio por unidade do próprio item. Sem vendas no canal, usa as taxas de Ajustes e a média de frete do canal.</p>
+    <p>O lucro mínimo de ${minTxt} da venda muda em Ajustes.</p></div></details>`;
+  if (!lista.length) return filtros + resumo + `<section class="panel"><div class="empty">${todos.length ? "Nenhum item com esses filtros." : "Nenhuma venda neste período. Escolha um período maior."}</div></section>` + como;
+
+  const attrs = g => `data-k="${esc(g.k)}" data-ver="${g.ver}" data-vendidas="${g.qtd}" data-lucro-un="${round2(g.lucroUn)}" data-pct="${Number.isFinite(g.pct) ? g.pct.toFixed(2) : ""}" data-dias="${g.nEsg ? Math.round(g.mediaDias) : ""}"${g.sugestao ? ` data-sugerido="${g.sugestao.preco}" data-sug-canal="${esc(g.sugestao.canal.id)}"` : ""}`;
+  const sub = g => { const t = subItemSug(g); return t ? `<span class="sug-sub">${esc(t)}</span>` : ""; };
+  const item = g => `<span class="sug-nome">${esc(g.nome)}</span>${sub(g)}`;
+  const neg = v => v < -0.005 ? "neg" : "";
+  const esg = g => `${esgotouTxt(g)}${g.nEsg > 1 ? `<span class="sug-sub">em média</span>` : ""}`;
+  const dis = S.canWrite ? "" : "disabled";
+  const btnRecomprar = g => `<button type="button" class="btn sm" data-act="recomprar" data-k="${esc(g.k)}" aria-label="Recomprar ${esc(g.nome)}" ${dis}>${ICON.plus}Recomprar</button>`;
+  const btnUsar = g => g.sugestao ? `<button type="button" class="btn sm" data-act="usar-sugerido" data-k="${esc(g.k)}" aria-label="Usar ${brl(g.sugestao.preco)} em ${esc(g.nome)}" ${dis}>Usar preço</button>` : "";
+  const vendeuA = sg => sg.vendeuA == null ? "" : `vendeu a ${brl(sg.vendeuA)}${sg.variosCanais ? " " + esc(noCanal(sg.canal)) : ""}`;
+  const fonte = sg => sg.real ? "" : `<span class="sug-sub">pelas taxas de Ajustes</span>`;
+  const vendidas = g => `${num(g.qtd)} ${g.qtd === 1 ? "vendida" : "vendidas"} · último custo ${brl(g.ultimoCusto)}`;
+  const thSr = t => `<th scope="col"><span class="sr-only">${t}</span></th>`;
+  const secao = (k, subt, cab, linhas, cartoes) => `<section class="panel sug-sec" id="sug-s-${k}" aria-labelledby="sug-h-${k}">
+    <div class="sug-sec-head"><h2 id="sug-h-${k}" class="c-${k}" tabindex="-1"><span class="sug-dot" aria-hidden="true"></span>${VER_NOME[k]}</h2><p>${subt}</p></div>
+    <div class="sug-tabela"><div class="scroll"><table class="an-tab sug-tab sug-tab-${k}"><thead><tr>${cab}</tr></thead><tbody>${linhas}</tbody></table></div></div>
+    <div class="sug-cartoes">${cartoes}</div></section>`;
+  const col = t => `<th scope="col">${t}</th>`;
+
+  const secVale = vale.length ? secao("vale", "em ordem de lucro total",
+    col("Item") + col("Vendidas") + col("Lucro cada") + col("% da venda") + col("Esgotou em") + col("Último custo") + thSr("Recomprar"),
+    vale.map(g => `<tr ${attrs(g)}><th scope="row">${item(g)}</th><td>${num(g.qtd)}</td><td class="sug-forte ${neg(g.lucroUn)}">${brl(g.lucroUn)}</td><td>${pctf(g.pct)}</td><td>${esg(g)}</td><td>${brl(g.ultimoCusto)}</td><td>${btnRecomprar(g)}</td></tr>`).join(""),
+    vale.map(g => `<article class="sug-card" ${attrs(g)}>
+      <div class="sug-card-top"><div class="sug-item">${item(g)}</div>${btnRecomprar(g)}</div>
+      <p class="sug-fato"><b class="${neg(g.lucroUn)}">${brl(g.lucroUn)}</b> cada · ${pctf(g.pct)} da venda · ${esgotouFrase(g)}</p>
+      <p class="sug-sub">${vendidas(g)}</p></article>`).join("")) : "";
+
+  const secGira = gira.length ? secao("pouco", `preço para ${minTxt} no canal onde mais vendeu, pela taxa e frete das suas vendas`,
+    col("Item") + col("Vendidas") + col("Lucro cada") + col("% da venda") + col("Esgotou em") + col("Preço para " + minTxt) + thSr("Usar preço"),
+    gira.map(g => { const sg = g.sugestao; return `<tr ${attrs(g)}><th scope="row">${item(g)}</th><td>${num(g.qtd)}</td><td class="sug-forte ${neg(g.lucroUn)}">${brl(g.lucroUn)}</td><td><span class="sug-baixo">${pctf(g.pct)}</span></td><td>${esg(g)}</td>
+      <td class="sug-novo-cel">${sg ? `<b>${brl(sg.preco)}</b>${vendeuA(sg) ? `<span class="sug-sub">${vendeuA(sg)}</span>` : ""}${fonte(sg)}` : "—"}</td><td>${btnUsar(g)}</td></tr>`; }).join(""),
+    gira.map(g => { const sg = g.sugestao; return `<article class="sug-card" ${attrs(g)}>
+      <div class="sug-item">${item(g)}</div>
+      <p class="sug-fato"><b class="${neg(g.lucroUn)}">${brl(g.lucroUn)}</b> cada · <span class="sug-baixo">${pctf(g.pct)}</span> da venda · ${esgotouFrase(g)}</p>
+      <p class="sug-sub">${vendidas(g)}</p>
+      ${sg ? `<div class="sug-novo"><div class="sug-novo-txt"><span class="sug-sub">Para ${minTxt} ${esc(noCanal(sg.canal))}${sg.real ? "" : ", pelas taxas de Ajustes"}</span><b>${brl(sg.preco)}</b>${sg.vendeuA != null ? ` <span class="sug-sub sug-em-linha">vendeu a ${brl(sg.vendeuA)}</span>` : ""}</div>${btnUsar(g)}</div>` : ""}</article>`; }).join("")) : "";
+
+  const secEnc = enc.length ? secao("encalhou", "voltaram ao fornecedor por não vender",
+    col("Item") + col("Comprou") + col("Vendeu") + col("Devolveu") + `<th scope="col" class="sug-txt">O que aconteceu</th>`,
+    enc.map(g => `<tr ${attrs(g)}><th scope="row">${item(g)}</th><td>${num(g.comprou)}</td><td>${num(g.qtd)}</td><td>${num(g.devQtd)}</td><td class="sug-txt">${esc(aconteceuSug(g))}</td></tr>`).join(""),
+    enc.map(g => `<article class="sug-card" ${attrs(g)}>
+      <div class="sug-item">${item(g)}</div>
+      <p class="sug-fato">Comprou ${num(g.comprou)} · vendeu ${num(g.qtd)} · devolveu ${num(g.devQtd)}</p>
+      <p class="sug-sub">${esc(aconteceuSug(g))}</p></article>`).join("")) : "";
+
+  // no fim, recolhidas: uma linha por item
+  const recolhida = (k, gs, subt) => gs.length ? `<details class="panel sug-mais" id="sug-s-${k}"><summary><span class="sug-mais-t c-${k}"><span class="sug-dot" aria-hidden="true"></span>${VER_NOME[k]}</span> <span class="sug-mais-sub">${num(gs.length)} ${gs.length === 1 ? "item" : "itens"} ${subt}</span></summary>
+    <ul class="sug-lista">${gs.map(g => `<li ${attrs(g)}><span class="sug-nome">${esc(g.nome)}</span> · ${esc(linhaCurtaSug(g))}</li>`).join("")}</ul></details>` : "";
+
+  return filtros + resumo + secVale + secGira + secEnc
+    + recolhida("devagar", devagar, "com mais de 30 dias até esgotar ou parados no estoque")
+    + recolhida("acompanhar", acomp, "ainda sem conclusão")
+    + recolhida("historico", hist, "com menos de 2 vendas")
+    + como;
+}
+
+/* ---------- calculadora de preço ---------- */
+// Frete de um canal: o que você digitou; senão, com um item escolhido que vendeu no canal, o frete médio dele;
+// senão, a média por unidade das suas vendas no canal.
+function calcFrete(id, ri){
+  const v = S.calc.fretes[id], n = v == null ? (ri ? freteUnDe(ri) : freteMedio(id).media) : parseNum(v);
+  return Number.isFinite(n) && n >= 0 ? round2(n) : 0;
+}
+// os itens que já venderam, para o campo "Item" (chave do grupo → grupo); refeito a cada desenho da calculadora
+let CALC_ITENS = new Map();
+// por canal: as vendas do item escolhido, quando há taxa real para usar (senão null: vale Ajustes)
+function calcReal(){
+  const m = vendasDoItem(S.calc.item), out = new Map();
+  for (const [id, c] of m) if (taxaRealDe(c) != null) out.set(id, c);
+  return out;
+}
+function calcResultadoHtml(){
+  const c = S.calc, inverso = c.modo === "inverso", custo = parseNum(c.custo);
+  if (!Number.isFinite(custo) || custo < 0) return `<p class="calc-vazio">Informe o custo por unidade para ver ${inverso ? "o lucro" : "o preço sugerido"} em cada canal.</p>`;
+  let alvo = null, preco = NaN;
+  if (!inverso){
+    const rs = c.tipo === "rs", v = rs ? parseNum(c.rs) : (c.pct == null ? lucroMinimo() : parseNum(c.pct));
+    if (!Number.isFinite(v) || v < 0 || (!rs && v >= 100)) return `<p class="calc-vazio">Informe o lucro desejado${rs ? " em reais" : ", em % da venda (menos de 100%)"}.</p>`;
+    alvo = {tipo: rs ? "rs" : "pct", v};
+  } else {
+    preco = parseNum(c.preco);
+    if (!Number.isFinite(preco) || preco <= 0) return `<p class="calc-vazio">Informe o preço de venda para ver o lucro em cada canal.</p>`;
+  }
+  const alvoTxt = alvo ? (alvo.tipo === "rs" ? brl(alvo.v) + " de lucro" : pctf(alvo.v) + " da venda") : "";
+  const real = calcReal();
+  const linhas = S.config.canais.map(k => {
+    const ri = real.get(k.id) || null, taxaReal = ri ? taxaRealDe(ri) : null, fr = calcFrete(k.id, ri);
+    const fonte = ri ? (c.fretes[k.id] == null ? "pela taxa e frete das suas vendas" : "pela taxa das suas vendas") : "";
+    return {k, taxaReal, fonte, r: inverso ? contaCanal(k, round2(preco), round2(custo), fr, taxaReal) : precoParaLucro(k, round2(custo), fr, alvo, taxaReal)};
+  });
+  const nao = (k, taxaReal) => `Não chega a ${alvoTxt} neste canal: ${taxaReal != null ? `a taxa das suas vendas é de ${pctf(taxaReal * 100)}` : `a comissão é de ${pctf(k.pct)}`}.`;
+  const at = (k, r, taxaReal) => `data-canal="${esc(k.id)}"${taxaReal != null ? ` data-real="1"` : ""}${r ? ` data-preco="${r.preco}" data-taxa="${r.taxa}" data-frete="${r.frete}" data-lucro="${r.lucro}" data-pct="${r.pct.toFixed(2)}"` : ""}`;
+  const pc = r => r.lucro < -0.005 ? "neg" : "pos";
+  const nome = (k, fonte) => `${esc(nomeCanalCurto(k.nome))}${fonte ? `<span class="calc-fonte">${fonte}</span>` : ""}`;
+  const tabela = `<section class="panel viz calc-tabela" style="padding:8px 14px"><div class="scroll"><table class="an-tab calc-tab">
+    <thead><tr><th>Canal</th>${inverso ? "" : "<th>Preço sugerido</th>"}<th>Taxa</th><th>Frete</th><th>Lucro</th><th>% da venda</th></tr></thead>
+    <tbody>${linhas.map(({k, r, taxaReal, fonte}) => `<tr ${at(k, r, taxaReal)}><td>${nome(k, fonte)}</td>${r
+      ? `${inverso ? "" : `<td><b>${brl(r.preco)}</b></td>`}<td>${brl(r.taxa)}</td><td>${brl(r.frete)}</td><td class="${pc(r)}">${brl(r.lucro)}</td><td>${pctf(r.pct)}</td>`
+      : `<td colspan="5" class="calc-nao">${nao(k, taxaReal)}</td>`}</tr>`).join("")}</tbody></table></div></section>`;
+  const cartoes = `<div class="calc-cartoes">${linhas.map(({k, r, taxaReal, fonte}) => `<div class="calc-card" ${at(k, r, taxaReal)}>${r
+    ? `<div class="calc-card-top"><b>${nome(k, fonte)}</b>${inverso ? `<b class="${pc(r)}">${brl(r.lucro)}</b>` : `<b>${brl(r.preco)}</b>`}</div>
+       <p>${inverso ? "" : `lucro <b class="${pc(r)}">${brl(r.lucro)}</b> · `}${pctf(r.pct)} da venda · taxa ${brl(r.taxa)} · frete ${brl(r.frete)}</p>`
+    : `<div class="calc-card-top"><b>${nome(k, fonte)}</b></div><p>${nao(k, taxaReal)}</p>`}</div>`).join("")}</div>`;
+  return tabela + cartoes;
+}
+const refreshCalc = () => { const r = $("#calc-res"); if (r) r.innerHTML = calcResultadoHtml(); };
+function sugCalculadora(){
+  const c = S.calc, inverso = c.modo === "inverso", min = lucroMinimo();
+  CALC_ITENS = new Map(gruposRecomprar("tudo").filter(g => g.qtd > 0).sort((a, b) => String(a.nome).localeCompare(String(b.nome), "pt-BR")).map(g => [g.k, g]));
+  if (c.item && !CALC_ITENS.has(c.item)) c.item = "";
+  const real = calcReal();
+  const fretes = S.config.canais.map((k, i) => {
+    const ri = real.get(k.id), m = freteMedio(k.id), v = c.fretes[k.id] ?? fmtIn(ri ? freteUnDe(ri) : m.media);
+    const hint = ri ? `frete deste item: ${brl(freteUnDe(ri))}` : m.n ? `média dos seus envios: ${brl(m.media)}` : "sem vendas neste canal";
+    return `<div class="field"><label for="cp-f-${i}">${esc(nomeCanalCurto(k.nome))}</label><div class="money"><span>R$</span><input type="text" inputmode="decimal" id="cp-f-${i}" data-calc-frete="${esc(k.id)}" value="${esc(v)}"></div><span class="hint">${hint}</span></div>`;
+  }).join("");
+  const rs = c.tipo === "rs";
+  const alvo = `<div class="field"><span class="flabel" id="cp-alvo-l">Lucro desejado</span><div class="calc-alvo">
+      <div class="seg" role="group" aria-labelledby="cp-alvo-l"><button type="button" data-act="calc-tipo" data-v="pct" aria-pressed="${!rs}">% da venda</button><button type="button" data-act="calc-tipo" data-v="rs" aria-pressed="${rs}">R$</button></div>
+      ${rs ? `<div class="money"><span>R$</span><input type="text" inputmode="decimal" id="cp-alvo" value="${esc(c.rs)}" placeholder="Ex.: 30,00" aria-label="Lucro desejado em reais"></div>`
+           : `<div class="suffix"><input type="text" inputmode="decimal" id="cp-alvo" value="${esc(c.pct ?? num(min))}" aria-label="Lucro desejado em % da venda"><span>%</span></div>`}
+    </div></div>`;
+  const item = `<div class="field"><label for="cp-item">Item <span class="faint">(opcional)</span></label><select id="cp-item"><option value="">Nenhum: só o custo</option>${[...CALC_ITENS.values()].map(g => `<option value="${esc(g.k)}" ${g.k === c.item ? "selected" : ""}>${esc(g.nome)}</option>`).join("")}</select><span class="hint">Usa a taxa e o frete das vendas dele</span></div>`;
+  return `<section class="panel calc">
+    <div class="panel-head"><h2 class="label">Calculadora de preço</h2>
+      <div class="seg" role="group" aria-label="O que calcular"><button type="button" data-act="calc-modo" data-v="preco" aria-pressed="${!inverso}">Quanto cobrar</button><button type="button" data-act="calc-modo" data-v="inverso" aria-pressed="${inverso}">Se vender por</button></div></div>
+    <div class="calc-ent">
+      ${CALC_ITENS.size ? item : ""}
+      <div class="field"><label for="cp-custo">Custo por unidade</label><div class="money"><span>R$</span><input type="text" inputmode="decimal" id="cp-custo" value="${esc(c.custo)}" placeholder="0,00"></div><span class="hint">Quanto você paga em cada unidade, com frete e juros</span></div>
+      ${inverso ? `<div class="field"><label for="cp-preco">Se vender por</label><div class="money"><span>R$</span><input type="text" inputmode="decimal" id="cp-preco" value="${esc(c.preco)}" placeholder="0,00"></div></div>` : alvo}
+    </div>
+    <div class="calc-fretes-h"><span class="flabel">Frete e embalagem por unidade, em cada canal (seu custo)</span></div>
+    <div class="calc-fretes">${fretes}</div>
+    <div id="calc-res" aria-live="polite">${calcResultadoHtml()}</div>
+    <p class="note" style="margin-top:12px">A taxa de cada canal sai da mesma conta das vendas: a comissão, a taxa fixa e o valor abaixo do qual ela é cobrada, como estão em Ajustes. Com um item escolhido, nos canais onde ele já vendeu, a taxa é a média que você pagou nessas vendas (taxas ÷ total delas) e o frete é a média por unidade dele. O preço sugerido é o menor que chega ao lucro pedido, arredondado para cima até terminar em ,90. A calculadora só faz contas: nada aqui muda as suas vendas.</p>
+  </section>`;
+}
+// a chave do grupo de um item (ver chaveSug), com a ponte nome → SKU em dia
+const chaveSugDe = (sku, nome) => { SUG_PONTE = ponteSug(); return chaveSug(sku, nome); };
+// Na janela do item, abaixo do preço: "Para 15%: Mercado Livre R$ … · Shopee R$ …" (canais com o mesmo preço ficam juntos).
+// Nos canais onde o item já vendeu, a mesma regra das Sugestões: a taxa e o frete das vendas dele.
+function sugPrecosItemHtml(custoTxt, k){
+  const custo = parseNum(custoTxt), min = lucroMinimo();
+  if (!Number.isFinite(custo) || custo <= 0) return "";
+  const real = vendasDoItem(k), grupos = new Map(), reais = [];
+  for (const c of S.config.canais){
+    const ri = real.get(c.id), taxaReal = taxaRealDe(ri);
+    const r = precoParaLucro(c, round2(custo), taxaReal != null ? freteUnDe(ri) : freteMedio(c.id).media, {tipo:"pct", v:min}, taxaReal); if (!r) continue;
+    const g = grupos.get(r.preco) || []; g.push(nomeCanalCurto(c.nome)); grupos.set(r.preco, g);
+    if (taxaReal != null) reais.push(nomeCanalCurto(c.nome));
+  }
+  if (!grupos.size) return "";
+  return `<span>Para ${num(min)}%:</span>${[...grupos].map(([pr, ns]) => `<button type="button" data-act="usar-preco" data-v="${fmtIn(pr)}" title="Usar este preço">${esc(listaE(ns))} <b>${brl(pr)}</b></button>`).join("")}${reais.length ? `<span class="sug-fonte">${esc(listaE(reais))}: pela taxa e frete das suas vendas</span>` : ""}`;
+}
+function viewSugestoes(){
+  if (!isReady()) return loadingView();
+  const sec = SUG_SEC.some(x => x[0] === S.sug.sec) ? S.sug.sec : "recomprar";
+  const seg = `<div class="seg sug-secoes" role="group" aria-label="Seções das sugestões">${SUG_SEC.map(([k, l]) => `<button type="button" data-act="sug-sec" data-v="${k}" aria-pressed="${sec === k}">${l}</button>`).join("")}</div>`;
+  const head = `<div class="page-head"><div><h1>Sugestões</h1><p class="sub">O que vale recomprar e por quanto vender, a partir das suas vendas. Lucro mínimo desejado: ${pctf(lucroMinimo())} da venda (muda em Ajustes).</p></div>${seg}</div>${banners()}`;
+  return head + (sec === "calculadora" ? sugCalculadora() : sugRecomprar());
 }
 
 /* ===================== VENDAS ===================== */
@@ -4759,6 +5710,7 @@ function viewAjustes(){
       <div class="grid2" style="max-width:640px">
         <div class="field"><label for="aj-loja">Nome da loja</label><input type="text" id="aj-loja" data-aj="loja" value="${esc(aj.loja)}" placeholder="Aparece no topo do site" ${dis}></div>
         <div class="field"><label for="aj-prazo">Prazo para devolver</label><div class="suffix"><input type="text" inputmode="numeric" id="aj-prazo" data-aj="prazoDev" value="${esc(aj.prazoDev)}" ${dis}><span>dias</span></div><span class="hint">Contados da chegada. Preenche o "Devolver até" de cada item, que você pode mudar.</span></div>
+        <div class="field"><label for="aj-lmin">Lucro mínimo desejado</label><div class="suffix"><input type="text" inputmode="decimal" id="aj-lmin" data-aj="lucroMin" value="${esc(typeof aj.lucroMin === "number" ? num(aj.lucroMin) : (aj.lucroMin ?? ""))}" ${dis}><span>%</span></div><span class="hint">Em % da venda. Usado nas Sugestões e no aviso da tela Vender.</span></div>
       </div>
     </section>
     <section class="panel" id="aj-aparencia">
@@ -4842,7 +5794,8 @@ function viewAjustes(){
       <div class="panel-head"><h2 class="label">Onde ficam os dados</h2></div>
       <p class="note">${S.mode === "arquivo" ? "Esta cópia funciona sem internet. Ela não se conecta com a versão online: para levar os dados de uma para a outra, baixe uma cópia numa e restaure na outra." : "Tudo fica salvo no próprio site e aparece em qualquer aparelho em que você abrir este link com a sua conta. Se você compartilhar o link, quem tiver acesso de edição também pode registrar vendas."}</p>
     </section>
-  </div>`;
+  </div>
+  <p class="aj-versao">Balcão ${esc(VERSAO)} · <button class="link" data-act="tab" data-tab="novidades">Novidades</button></p>`;
 }
 /* As primeiras metas valem também para os meses anteriores, para comparar.
    Depois, cada mudança vale a partir do mês em que foi feita. */
@@ -4882,6 +5835,8 @@ async function salvarMetas(){
   render();
 }
 /* ---------- Ajustes salvam sozinhos ---------- */
+// "Lucro mínimo desejado" digitado: de 0 a 99,9%; vazio ou inválido mantém o que estava
+function lucroMinDe(v){ const n = typeof v === "number" ? v : parseNum(v); return Number.isFinite(n) && n >= 0 && n < 100 ? Math.round(n*10)/10 : S.config.lucroMin; }
 let ajT = null, ajRev = 0, ajAviso = false;
 function agendarAjustes(){
   if (!S.aj || !S.canWrite) return;
@@ -4903,7 +5858,7 @@ async function salvarAjustesAuto(avisar){
   const pz = Math.floor(parseNum(aj.prazoDev));
   const cartoes = (aj.cartoes||[]).map(c => ({id:c.id||("k"+uid()), nome:String(c.nome||"").trim(), fecha:diaOk(parseNum(c.fecha)), vence:diaOk(parseNum(c.vence))})).filter(c => c.nome);
   try {
-    await store.setConfig({...S.config, loja:String(aj.loja||"").trim(), canais, cartoes, prazoDev: Number.isFinite(pz) && pz >= 0 ? pz : (S.config.prazoDev ?? 7)});
+    await store.setConfig({...S.config, loja:String(aj.loja||"").trim(), canais, cartoes, prazoDev: Number.isFinite(pz) && pz >= 0 ? pz : (S.config.prazoDev ?? 7), lucroMin:lucroMinDe(aj.lucroMin)});
     if (rev === ajRev) S.ajDirty = false;
     if (avisar){ ajAviso = false; toast("Ajustes salvos"); }
   } catch(e){ writeError(e); }
@@ -4918,7 +5873,7 @@ async function salvarAjustes(){
   const metas = metasDoRascunho(aj); if (!metas) return;
   try {
     const cartoes = (aj.cartoes||[]).map(c => ({id:c.id||("k"+uid()), nome:String(c.nome||"").trim(), fecha:diaOk(parseNum(c.fecha)), vence:diaOk(parseNum(c.vence))})).filter(c => c.nome);
-    await store.setConfig({...S.config, loja:String(aj.loja||"").trim(), canais, cartoes, prazoDev: Number.isFinite(pz) && pz >= 0 ? pz : 7, metas, tema:S.config.tema});
+    await store.setConfig({...S.config, loja:String(aj.loja||"").trim(), canais, cartoes, prazoDev: Number.isFinite(pz) && pz >= 0 ? pz : 7, metas, tema:S.config.tema, lucroMin:lucroMinDe(aj.lucroMin)});
     S.ajDirty = false; S.ajMetasDirty = false; S.aj = null;
     toast("Ajustes salvos");
   } catch(e){ writeError(e); }
@@ -5051,7 +6006,10 @@ function lerBackup(file){
 }
 function aplicarRestore(){
   const d = S.restore; if (!d || (S.mode !== "arquivo" && S.mode !== "nuvem")) return;
-  aplicarDados({produtos:d.produtos, vendas:d.vendas, movimentos:d.movs, devolucoes:d.devs, despesas:d.desps, config:d.config});
+  // uma cópia antiga não traz de volta o cartão de Novidades já visto
+  const c = d.config && typeof d.config === "object" ? d.config : {};
+  aplicarDados({produtos:d.produtos, vendas:d.vendas, movimentos:d.movs, devolucoes:d.devs, despesas:d.desps,
+    config:{...c, novidadesVistas:maiorVersao(S.config.novidadesVistas, c.novidadesVistas), novidadesCartao:maiorVersao(S.config.novidadesCartao, c.novidadesCartao)}});
   S.restore = null;
   persistLocal(); render();
   toast("Backup restaurado");
@@ -5307,6 +6265,11 @@ function openItem(id, pre){
   const chegada = p ? entradaDe(p) : (pre.entrada || today());
   const prazo = p ? (prazoDe(p) || "") : (S.config.prazoDev ? addDays(chegada, S.config.prazoDev) : "");
   const prazoAuto = !p || !prazoDe(p);
+  // custo e preço: do item, ou do que veio preenchido (o Recomprar das Sugestões manda o último custo e o preço)
+  const custo0 = p ? fmtIn(p.custo) : (Number.isFinite(Number(pre.custo)) && pre.custo !== "" && pre.custo != null ? fmtIn(pre.custo) : "");
+  const preco0 = p ? fmtIn(p.preco) : (Number.isFinite(Number(pre.preco)) && pre.preco !== "" && pre.preco != null && Number(pre.preco) > 0 ? fmtIn(pre.preco) : "");
+  // o grupo do item nas Sugestões: os preços "Para 15%" usam a taxa e o frete das vendas dele onde ele já vendeu
+  const kSug = p ? chaveSugDe(p.sku, p.nome) : (pre.nome ? chaveSugDe("", pre.nome) : null);
   const seg = Object.entries(ETAPAS).map(([k,l]) => `<button type="button" data-act="p-etapa" data-v="${k}" aria-pressed="${etapa===k}" ${dis}>${l}</button>`).join("");
   const corpo = `
     ${pre.adicionados ? `<div class="preview">${pre.adicionados} ${pre.adicionados>1?"itens adicionados":"item adicionado"}. Situação, datas, categoria e fornecedor ficaram preenchidos para o próximo.</div>` : ""}
@@ -5316,10 +6279,11 @@ function openItem(id, pre){
       <div class="field"><label for="p-origem">Fornecedor ou loja <span class="faint">(opcional)</span></label><input type="text" id="p-origem" list="p-origens" value="${esc(val("origem"))}" placeholder="Ex.: AliExpress, Shopee, 25 de Março" autocomplete="off" ${dis}><datalist id="p-origens">${origens.map(c=>`<option value="${esc(c)}"></option>`).join("")}</datalist></div>
     </div>
     <div class="grid2">
-      <div class="field"><label for="p-custo">Quanto pagou (cada)</label><div class="money"><span>R$</span><input type="text" inputmode="decimal" id="p-custo" value="${p?esc(fmtIn(p.custo)):""}" placeholder="0,00" ${dis}></div><span class="hint">Inclua frete e juros, se teve</span></div>
-      <div class="field"><label for="p-preco">Preço de venda</label><div class="money"><span>R$</span><input type="text" inputmode="decimal" id="p-preco" value="${p?esc(fmtIn(p.preco)):""}" placeholder="0,00" ${dis}></div></div>
+      <div class="field"><label for="p-custo">Quanto pagou (cada)</label><div class="money"><span>R$</span><input type="text" inputmode="decimal" id="p-custo" value="${esc(custo0)}" placeholder="0,00" ${dis}></div><span class="hint">Inclua frete e juros, se teve</span></div>
+      <div class="field"><label for="p-preco">Preço de venda</label><div class="money"><span>R$</span><input type="text" inputmode="decimal" id="p-preco" value="${esc(preco0)}" placeholder="0,00" ${dis}></div></div>
     </div>
-    <div class="preview" id="p-margem">${margemPreview(p?p.custo:NaN, p?p.preco:NaN)}</div>
+    <div class="sug-linha" id="p-sug" data-k="${esc(kSug || "")}">${S.canWrite ? sugPrecosItemHtml(custo0, kSug) : ""}</div>
+    <div class="preview" id="p-margem">${margemPreview(custo0, preco0)}</div>
     <div class="grid2">
       <div class="field"><label for="p-qtd">Quantidade</label><input type="text" inputmode="numeric" id="p-qtd" value="${p ? esc(qtdDe(p)) : esc(pre.qtd || "1")}" ${dis}></div>
       <div class="field"><label for="p-sku">SKU / código <span class="faint">(opcional)</span></label><input type="text" id="p-sku" value="${esc(val("sku"))}" placeholder="Ex.: FONE-0231" autocomplete="off" style="font-family:var(--f-mono);text-transform:uppercase" ${dis}></div>
@@ -5346,7 +6310,8 @@ function openItem(id, pre){
     <span class="sp"></span>
     <button type="button" class="btn" data-act="close">${pre.adicionados ? "Concluir" : "Cancelar"}</button>
     ${p ? "" : `<button type="button" class="btn" data-act="salvar-outro" ${dis}>Salvar e adicionar outro</button>`}
-    <button type="submit" class="btn primary" ${dis}>${p ? "Salvar" : "Adicionar"}</button>`;
+    ${p ? `<button type="submit" class="btn primary" ${dis}>Salvar</button>`
+      : `<button type="submit" class="btn primary" ${dis}>${icBotao(ICON.estoque)}<span class="btn-tx">Adicionar</span></button>`}`;
   openModal(sheet(p ? esc(p.nome) : "Adicionar compra", corpo, rodape, "f-item"), "p-nome");
   const f = $("#f-item"); f.dataset.id = p ? p.id : ""; f.dataset.n = String(pre.adicionados || 0);
   syncEtapa(); syncPagamento();
@@ -5501,7 +6466,14 @@ async function salvarItem(form, outro){
       if (outro){
         const n = (Number(form.dataset.n)||0) + 1;
         openItem(null, {categoria, origem, etapa, compra, entrada, previsao, anuncios, pagamento:data.pagamento, adicionados:n});
-      } else { toast(etapa === "a_caminho" ? "Compra registrada. Marque quando chegar." : "Item adicionado ao estoque"); closeModal(); }
+        // a janela do próximo item já abre com o ✓ no Adicionar, que volta a ser a caixa depois de 1,2 s
+        FESTA.ok($('#f-item button[type="submit"]'));
+      } else {
+        toast(etapa === "a_caminho" ? "Compra registrada. Marque quando chegar." : "Item adicionado ao estoque");
+        // o ícone do Adicionar vira ✓ e a janela fecha logo depois, com tempo para ver
+        FESTA.ok(form.querySelector('button[type="submit"]'));
+        setTimeout(() => { if (form.isConnected) closeModal(); }, 600);
+      }
     }
   } catch(e){ form.querySelectorAll("button").forEach(b => b.disabled = false); writeError(e); }
   salvando = false;
@@ -5765,10 +6737,15 @@ document.addEventListener("click", (e) => {
   if (act === "overlay"){ if (e.target === el && downTarget === el) closeModal(); return; }
   switch(act){
     case "side-min": alternarSide(); break;
-    case "tab":
+    case "tab": {
+      const antes = S.tab;
       S.tab = el.dataset.tab; closeModal();
+      if (S.tab !== "novidades"){ S.novAntes = null; S.novAbertas = null; }
       try { history.replaceState(null, "", "#"+S.tab); } catch(_){}
-      render(); window.scrollTo({top:0}); break;
+      render(); window.scrollTo({top:0});
+      if (S.tab === "painel" && antes !== "painel") aoAbrirPainel(300);
+      break;
+    }
     case "ir-estoque":
       S.tab = "estoque"; S.pf.f = el.dataset.v; S.pf.pag = 1;
       try { history.replaceState(null, "", "#estoque"); } catch(_){}
@@ -5777,6 +6754,47 @@ document.addEventListener("click", (e) => {
     case "vperiodo": S.vf.periodo = el.dataset.v; render(); break;
     case "vmodo": S.vf.modo = el.dataset.v; render(); break;
     case "lperiodo": S.vf.lp = el.dataset.v; render(); break;
+    case "nov-ver":
+      S.tab = "novidades"; closeModal();
+      try { history.replaceState(null, "", "#novidades"); } catch(_){}
+      render(); window.scrollTo({top:0}); break;
+    case "nov-fechar": marcarNovidades({novidadesCartao:VERSAO}); break;
+    case "nov-acao":
+      // botão de um item das Novidades: abre a aba (e a seção dela, em Sugestões)
+      S.tab = el.dataset.tab; S.novAntes = null; S.novAbertas = null; closeModal();
+      if (S.tab === "sugestoes" && el.dataset.sec) S.sug.sec = el.dataset.sec;
+      try { history.replaceState(null, "", "#"+S.tab); } catch(_){}
+      render(); window.scrollTo({top:0}); break;
+    case "sug-sec": S.sug.sec = el.dataset.v; render(); break;
+    case "sug-per": S.sug.per = el.dataset.v; render(); break;
+    case "sug-ir": case "sug-como": {
+      // do resumo para a seção (as recolhidas se abrem) e do link para "Como calculamos", no fim da página
+      const alvo = document.getElementById(act === "sug-como" ? "sug-como" : "sug-s-" + el.dataset.v); if (!alvo) break;
+      if (alvo.tagName === "DETAILS") alvo.open = true;
+      alvo.scrollIntoView({block:"start", behavior: RM && RM.matches ? "auto" : "smooth"});
+      const f = alvo.querySelector(alvo.tagName === "DETAILS" ? "summary" : "h2"); if (f) f.focus({preventScroll:true});
+      break;
+    }
+    case "usar-sugerido": {
+      // "Gira, mas lucra pouco": com estoque, abre o lote mais novo com o preço sugerido no lugar (só muda se salvar);
+      // sem estoque, abre a recompra já com o preço sugerido.
+      const g = SUG_GRUPOS.get(el.dataset.k); if (!g || !g.sugestao) break;
+      if (g.emEstoque){
+        openItem(g.emEstoque.id);
+        const i = $("#p-preco"); if (i && !i.disabled){ i.value = fmtIn(g.sugestao.preco); i.dispatchEvent(new Event("input", {bubbles:true})); }
+      } else openItem(null, {nome:g.nome, categoria:g.categoria, origem:g.origem, custo:g.ultimoCusto, preco:g.sugestao.preco});
+      break;
+    }
+    case "recomprar": {
+      // Nova compra já preenchida com o último lote do item: nome, categoria, fornecedor, último custo e preço.
+      // O SKU fica vazio (o Balcão não aceita dois itens com o mesmo SKU); o lote novo entra no grupo pelo nome.
+      const g = SUG_GRUPOS.get(el.dataset.k);
+      if (g) openItem(null, {nome:g.nome, categoria:g.categoria, origem:g.origem, custo:g.ultimoCusto, preco:g.preco});
+      break;
+    }
+    case "calc-modo": S.calc.modo = el.dataset.v === "inverso" ? "inverso" : "preco"; render(); break;
+    case "calc-tipo": { S.calc.tipo = el.dataset.v === "rs" ? "rs" : "pct"; render(); const i = $("#cp-alvo"); if (i) i.focus({preventScroll:true}); break; }
+    case "usar-preco": { const i = $("#p-preco"); if (i && !i.disabled){ i.value = el.dataset.v; i.dispatchEvent(new Event("input", {bubbles:true})); } break; }
     case "pfiltro": S.pf.f = (S.pf.f === el.dataset.v && el.classList.contains("pipe-step")) ? "andamento" : el.dataset.v; S.pf.pag = 1; render(); break;
     case "pf-pag":
       S.pf.pag = Number(el.dataset.v) || 1; render();
@@ -5948,10 +6966,19 @@ document.addEventListener("input", (e) => {
   }
   if (t.dataset.aj && S.aj){
     const k = t.dataset.aj;
-    if (k === "loja" || k === "prazoDev") S.aj[k] = t.value; else { const c = S.aj.canais[Number(t.dataset.i)]; if (c) c[k] = t.value; }
+    if (k === "loja" || k === "prazoDev" || k === "lucroMin") S.aj[k] = t.value; else { const c = S.aj.canais[Number(t.dataset.i)]; if (c) c[k] = t.value; }
     agendarAjustes(); return;
   }
-  if (t.id === "p-custo" || t.id === "p-preco"){ $("#p-margem").innerHTML = margemPreview($("#p-custo").value, $("#p-preco").value); syncPagamento(); return; }
+  if (t.id === "p-custo" || t.id === "p-preco"){
+    $("#p-margem").innerHTML = margemPreview($("#p-custo").value, $("#p-preco").value);
+    const sg = $("#p-sug"); if (sg && t.id === "p-custo" && S.canWrite) sg.innerHTML = sugPrecosItemHtml(t.value, sg.dataset.k || null);
+    syncPagamento(); return;
+  }
+  // calculadora de preço: atualiza só o resultado, para não tirar o foco do campo
+  if (t.id === "cp-custo"){ S.calc.custo = t.value; refreshCalc(); return; }
+  if (t.id === "cp-preco"){ S.calc.preco = t.value; refreshCalc(); return; }
+  if (t.id === "cp-alvo"){ if (S.calc.tipo === "rs") S.calc.rs = t.value; else S.calc.pct = t.value; refreshCalc(); return; }
+  if (t.dataset && t.dataset.calcFrete !== undefined){ S.calc.fretes[t.dataset.calcFrete] = t.value; refreshCalc(); return; }
   if (["p-qtd","p-compra","pg-cartao","pg-parc","pg-venc"].includes(t.id)){ syncPagamento(); if (t.id !== "p-compra") return; }
   if (t.id === "p-entrada"){
     const pz = $("#p-prazo");
@@ -5992,6 +7019,14 @@ document.addEventListener("change", (e) => {
   if (tt && (tt.id === "an-de" || tt.id === "an-ate")){ if (isIso(tt.value)){ S.an[tt.id === "an-de" ? "de" : "ate"] = tt.value; S.an.sel = -1; render(); } return; }
   const t = e.target;
   if (t.id === "vf-canal"){ S.vf.canal = t.value; render(); }
+  if (t.id === "sug-cat"){ S.sug.cat = t.value; render(); }
+  if (t.id === "cp-item"){
+    // escolher um item preenche o último custo dele; os fretes voltam ao padrão (o do item onde ele vendeu)
+    const g = CALC_ITENS.get(t.value);
+    S.calc.item = g ? g.k : ""; S.calc.fretes = {};
+    if (g) S.calc.custo = fmtIn(g.ultimoCusto);
+    render(); const i = $("#cp-item"); if (i) i.focus({preventScroll:true});
+  }
   if (t.id === "pf-ord"){ S.pf.ord = t.value; S.pf.pag = 1; render(); }
   if (t.id === "pf-pp"){ S.pf.pp = [20,50,100].includes(Number(t.value)) ? Number(t.value) : 20; lsSet("balcao.estoque.pp", String(S.pf.pp)); S.pf.pag = 1; render(); }
   if (t.id === "lp-ord"){ S.vf.lord = t.value; render(); }
@@ -6078,6 +7113,8 @@ document.addEventListener("dragover", (e) => { if (naPlanilha()){ e.preventDefau
 document.addEventListener("dragleave", (e) => { const z = document.querySelector(".onb-drop"); if (z && !e.relatedTarget) z.classList.remove("arrastando"); });
 document.addEventListener("drop", (e) => { if (!naPlanilha()) return; e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) lerPlanilha(f); });
 document.addEventListener("toggle", (e) => { const d = e.target; if (d && d.classList && d.classList.contains("xl-cols") && S.onb && S.onb.excel && S.onb.excel.grupos){ const g = S.onb.excel.grupos[Number(d.dataset.g)]; if (g) g.verCols = d.open; } }, true);
+// Novidades: a versão que a pessoa abriu ou fechou continua assim quando a tela é redesenhada (sincronização, aviso, etc.)
+document.addEventListener("toggle", (e) => { const d = e.target; if (d && d.classList && d.classList.contains("nov-versao") && S.tab === "novidades") S.novAbertas = {...(S.novAbertas || {}), [d.dataset.v]: d.open}; }, true);
 window.addEventListener("beforeunload", (e) => {
   if (ajT){ clearTimeout(ajT); ajT = null; salvarAjustesAuto(false); salvarCache(); }
   if ((S.mode === "arquivo" && DIR && S.pasta.salvando) || (S.mode === "nuvem" && (nuvemPend || nuvemProm))){ if (S.mode === "nuvem") salvarNuvem(); e.preventDefault(); e.returnValue = ""; }
@@ -6092,11 +7129,12 @@ window.addEventListener("pageshow", () => sincronizarNuvem({motivo:"pageshow"}))
 window.addEventListener("pagehide", enviarJa);
 window.addEventListener("online", () => sincronizarNuvem({forcar:true, motivo:"online"}).then(() => { if (nuvemPend && !nuvemProm){ clearTimeout(nuvemT); salvarNuvem(); } }));
 setInterval(() => sincronizarNuvem({motivo:"minuto"}), 60000);
-const VIEWS = {painel:viewPainel, vender:viewVender, estoque:viewEstoque, vendas:viewVendas, analise:viewAnalise, financeiro:viewFinanceiro, pagamentos:viewFinanceiro, ajustes:viewAjustes};
+const VIEWS = {painel:viewPainel, vender:viewVender, estoque:viewEstoque, vendas:viewVendas, analise:viewAnalise, sugestoes:viewSugestoes, financeiro:viewFinanceiro, pagamentos:viewFinanceiro, ajustes:viewAjustes, novidades:viewNovidades};
 function goLocal(){
   S.mode = "local";
   S.loaded = {p:true, v:true, m:true, c:true, d:true, e:true};
   render();
+  aoAbrirPainel(900);
 }
 async function init(){
   // o script rodou: a dica para quem abre o arquivo num visualizador sem JavaScript não serve mais

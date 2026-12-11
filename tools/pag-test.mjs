@@ -191,6 +191,45 @@ try {
     ok(cor === aba, `em ${aba}, só o ícone de ${aba} fica colorido (${cor})`);
   }
 
+  // ---------- comemoração de meta ----------
+  console.log("\nComemoração de meta");
+  const ym = hoje().slice(0, 7), mesNome = new Intl.DateTimeFormat("pt-BR", {month:"long"}).format(new Date());
+  h.definirLoja({app:"balcao", versao:1, config:{loja:"Loja Teste", canais:[{id:"direto", nome:"Direto", pct:0, fixa:0, fixaAte:0}], metas:{ligado:true, hist:[{desde:ym, fat:100, lucro:400, vendas:3}]}},
+    produtos:[{id:"p1", nome:"Caneca", sku:"", categoria:"", origem:"", custo:10, preco:60, estoque:20, qtdComprada:20, etapa:"anunciado", compra:dia(5), entrada:dia(5), anuncios:[], criadoEm:1}],
+    vendas:[], movimentos:[], devolucoes:[], despesas:[], backupEm:hoje()});
+  // guarda todos os avisos que aparecem (eles somem sozinhos depois de alguns segundos)
+  const gravarAvisos = () => d.ev(`(() => { window.__avisos = []; new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.textContent && window.__avisos.push(n.textContent)))).observe(document.getElementById("toasts"), {childList:true}); return true; })()`);
+  const metasDitas = () => d.ev(`window.__avisos.filter(t => /^Metas? de/.test(t))`);
+  const venderCaneca = async () => { await d.aba("vender"); await sleep(200); await d.act("add-item", {id:"p1"}); await sleep(150); await d.act("registrar"); await sleep(900); };
+  await d.limpar(); ok(await d.abrir(), "abriu a loja com metas de faturamento (R$ 100), lucro (R$ 400) e vendas (3)");
+  await gravarAvisos(); await sleep(1300);
+  ok((await metasDitas()).length === 0, "nenhuma meta batida: nenhuma comemoração ao abrir");
+  await venderCaneca();
+  ok((await metasDitas()).length === 0, "1ª venda (R$ 60): nada ainda");
+  await venderCaneca();
+  ok(JSON.stringify(await metasDitas()) === JSON.stringify([`Meta de faturamento de ${mesNome} batida`]), `2ª venda passa de R$ 100: "Meta de faturamento de ${mesNome} batida"`);
+  await venderCaneca();
+  ok(JSON.stringify(await metasDitas()) === JSON.stringify([`Meta de faturamento de ${mesNome} batida`, `Meta de vendas de ${mesNome} batida`]), "3ª venda: só a meta de vendas (a de faturamento não repete)");
+  await venderCaneca();
+  ok((await metasDitas()).length === 2, "4ª venda: nenhuma comemoração nova");
+  ok(await d.ev(`Object.keys(localStorage).some(k => k.includes("festa.metas.${CONTA.id}"))`), "o que já foi comemorado fica guardado por conta");
+  // outro aparelho bate a meta de lucro enquanto este está com o Painel aberto
+  await d.aba("painel"); await sleep(5500);
+  const dl = h.loja().dados;
+  dl.vendas.push({id:"vfora", data:hoje(), ts:Date.now(), canal:"direto", canalNome:"Direto", cliente:"", itens:[{pid:null, avulso:true, nome:"Lote", qtd:1, preco:1000, custo:100}], subtotal:1000, desconto:0, total:1000, custo:100, taxas:0, outros:0, lucro:900});
+  h.definirLoja(dl);
+  await d.esconder(); await d.mostrar();
+  ok(await d.esperar(`window.__avisos.some(t => t.includes("Chegaram mudanças"))`, 9000), "a venda do outro aparelho chegou pela sincronização");
+  await sleep(800);
+  ok((await metasDitas()).length === 2, "com o Painel já aberto, a sincronização não comemora");
+  await d.aba("vendas"); await sleep(300); await d.aba("painel"); await sleep(900);
+  ok((await metasDitas()).includes(`Meta de lucro de ${mesNome} batida`), "ao voltar para o Painel: Meta de lucro batida em outro aparelho");
+  await d.abrir(); await gravarAvisos(); await sleep(1500);
+  ok((await metasDitas()).length === 0, "reabrindo o app, nada repete no mesmo mês");
+  await d.ev(`Object.keys(localStorage).filter(k => k.includes("festa.metas")).forEach(k => localStorage.removeItem(k)); true`);
+  await d.abrir(); await gravarAvisos(); await sleep(1500);
+  ok(JSON.stringify(await metasDitas()) === JSON.stringify([`Metas de faturamento, de lucro e de vendas de ${mesNome} batidas`]), "ao entrar no app com o Painel, as metas ainda não comemoradas neste aparelho aparecem num aviso só");
+
   // ---------- tela de carregamento ----------
   console.log("\nTela de carregamento");
   const estado = () => d.ev(`(() => { const l = document.querySelector("#main > .loading"); return {boot:!!l, etapa:l ? l.querySelector(".boot-etapa").textContent : "", visivel:l ? getComputedStyle(l.querySelector(".boot-logo")).opacity : "", lento:!!(l && l.querySelector(".boot-lento")), barra:l ? getComputedStyle(l.querySelector(".boot-barra")).display : "", h1:(document.querySelector("#main h1") || {}).textContent || "", sobras:document.querySelectorAll("body > .loading").length}; })()`);
