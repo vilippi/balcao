@@ -1,5 +1,5 @@
 // Auxiliar dos testes do Balcão: um servidor local que serve o index.html (com nome sem "teste", então o
-// app entra no modo nuvem) e um Supabase falso, e um Chrome sem janela dirigido pelo protocolo de depuração.
+// app entra no modo nuvem; em /balcao-teste.html, no modo de teste) e um Supabase falso, e um Chrome sem janela dirigido pelo protocolo de depuração.
 //
 // O Supabase falso tem duas partes:
 // - no navegador, o supabase.js do CDN é interceptado e trocado por um cliente falso (FAKE_JS, abaixo);
@@ -147,6 +147,8 @@ function criarServidor(){
     }
     let p = decodeURIComponent(u.pathname);
     if (p === "/") p = "/index.html";
+    // o mesmo index.html com "teste" no nome: o app entra no modo de teste (contas só no navegador)
+    if (p === "/balcao-teste.html") p = "/index.html";
     const arq = path.resolve(RAIZ, "." + p);
     if (!arq.startsWith(RAIZ + path.sep) || !fs.existsSync(arq) || !fs.statSync(arq).isFile()){ res.writeHead(404); res.end("não achei"); return; }
     res.writeHead(200, {"Content-Type": TIPOS[path.extname(arq)] || "application/octet-stream", "Cache-Control":"no-store"});

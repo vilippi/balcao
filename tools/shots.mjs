@@ -1,7 +1,8 @@
 // Fotos das telas principais em claro e escuro, no computador (1440) e no celular (390), com o Supabase falso.
 // Também fotografa a tela de carregamento, o aviso de sem internet, a janela de um item que mudou em outro aparelho,
 // as comemorações (venda, compra, meta), o preenchimento dos botões de destaque, com e sem "reduzir movimento",
-// a tela Sugestões (O que recomprar e a Calculadora de preço) e as Novidades (o cartão do Painel, a tela e a barra do topo em 320 px).
+// a tela Sugestões (O que recomprar e a Calculadora de preço), as Novidades (o cartão do Painel, a tela e a barra do topo em 320 px)
+// e a tela de entrar (Entrar e Criar conta, claro e escuro, em 1440, 390 e 320).
 // Uso: node tools/shots.mjs [pasta]   (sem pasta, cria uma na pasta temporária e mostra onde)
 import fs from "node:fs";
 import os from "node:os";
@@ -214,7 +215,23 @@ try {
     const kb = await d.ev(`(() => { const b = document.getElementById("btn-registrar"), r = b.getBoundingClientRect(); return {foco:document.activeElement === b && b.matches(":focus-visible"), ox:parseFloat(b.style.getPropertyValue("--ox")), oy:parseFloat(b.style.getPropertyValue("--oy")), w:r.width, h:r.height}; })()`);
     ok(kb.foco && Math.abs(kb.ox - kb.w / 2) < 0.2 && Math.abs(kb.oy - kb.h / 2) < 0.2 && await d.ev(`${escalaDe("#btn-registrar")} === 1`), "pelo teclado (Tab), o preenchimento nasce no centro e cobre o botão");
     if (!reduzido) await foto("1440-claro-botao-teclado");
-    ok(await d.ev(`(() => { const b = document.querySelector(".btn:not(.primary)"); return !!b && ["none", "normal"].includes(getComputedStyle(b, "::before").content); })()`), "os botões de menos destaque continuam sem preenchimento (outlined)");
+    ok(await d.ev(`(() => { const b = document.querySelector(".btn:not(.primary)"); return !!b && ["none", "normal"].includes(getComputedStyle(b, "::before").content); })()`), "os botões de menos destaque continuam sempreenchimento (outlined)");
+  }
+  // tela de entrar e criar conta (sem sessão): os dois modos, claro e escuro, em 1440, 390 e 320
+  await d.limpar(false);
+  for (const [larg, alt, cel] of [[1440, 900, false], [390, 844, true], [320, 640, true]]){
+    await d.tamanho(larg, alt, cel);
+    for (const tema of ["claro", "escuro"]){
+      await d.cmd("Emulation.setEmulatedMedia", {features:[{name:"prefers-color-scheme", value: tema === "escuro" ? "dark" : "light"}, {name:"prefers-reduced-motion", value:"no-preference"}]});
+      ok(await d.abrir(), `entrar: abriu em ${larg} ${tema}`);
+      await sleep(300);
+      const cabe = `document.documentElement.scrollWidth <= document.documentElement.clientWidth`;
+      ok(await d.ev(`!!document.querySelector(".auth-entrar #f-entrar") && ${cabe}`), `${larg} ${tema}: Entrar, sem rolagem lateral`);
+      await foto(`${larg}-${tema}-entrar`);
+      await d.act("auth-tela", {v:"criar"}); await sleep(700);
+      ok(await d.ev(`!!document.querySelector(".auth-criar #f-criar") && ${cabe}`), `${larg} ${tema}: Criar conta, sem rolagem lateral`);
+      await foto(`${larg}-${tema}-criar`);
+    }
   }
 } catch(e){
   ok(false, "parou: " + (e && e.stack || e));

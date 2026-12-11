@@ -65,7 +65,8 @@ Precisam do Node 22 ou mais novo e do Google Chrome instalado (abrem o Chrome se
 
 - `node tools/nuvem-test.mjs`: sincronização entre dois aparelhos, com um Supabase falso local (uns 2 minutos; um dos casos espera a consulta de 60 s).
 - `node tools/pag-test.mjs`: importar e desfazer planilha, lembrete de cópia, ícone na tela do celular e tela de carregamento.
-- `node tools/shots.mjs`: fotos das telas principais em claro e escuro, no computador (1440) e no celular (390). Mostra a pasta onde elas ficaram.
+- `node tools/entrar-test.mjs`: tela de entrar e criar conta (computador e celular, claro e escuro, troca de modo, teclado, cor guardada no aparelho, link do e-mail vencido e modo de teste).
+- `node tools/shots.mjs`: fotos das telas principais em claro e escuro, no computador (1440) e no celular (390), e da tela de entrar também em 320. Mostra a pasta onde elas ficaram.
 
 ## Supabase (configuração)
 
